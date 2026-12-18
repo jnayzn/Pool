@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img"><defs><radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eaf8ff"/></radialGradient></defs><rect width="400" height="300" fill="url(#bg)"/><defs><radialGradient id="cg" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#f8f9fa"/><stop offset=".55" stop-color="#f4f6f8"/><stop offset="1" stop-color="#abacae"/></radialGradient></defs>
+  <ellipse cx="200" cy="246" rx="120" ry="12" fill="#071b41" opacity=".08"/>
+  <path d="M80 232 C 70 120, 140 40, 200 40 C 260 40, 330 120, 320 232 C 260 246, 140 246, 80 232 Z" fill="url(#cg)"/>
+  <path d="M80 232 C 140 246, 260 246, 320 232" stroke="#abacae" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <ellipse cx="160" cy="85" rx="40" ry="14" fill="#fff" opacity=".25" transform="rotate(-25 160 85)"/>
+  <g transform="translate(232 150) rotate(18) scale(1.6)"><text x="0" y="0" font-family="sans-serif" font-weight="800" font-style="italic" font-size="16" fill="#0f2557" text-anchor="middle">AQUA</text><path d="M-16 6c8-4 16 3 32-1" stroke="#0f2557" stroke-width="2" fill="none" stroke-linecap="round"/></g><text x="392" y="292" font-family="sans-serif" font-size="9" fill="#5b6b86" text-anchor="end" opacity=".7">Illustration de démonstration</text></svg>

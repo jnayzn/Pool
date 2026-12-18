@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+@theme {
+  --font-sans: "Manrope Variable", Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-navy: #071b41;
+  --color-navy-700: #0d2a5c;
+  --color-navy-500: #284a85;
+  --color-turquoise: #00b8c4;
+  --color-turquoise-600: #00949e;
+  --color-turquoise-50: #e0f8fa;
+  --color-pool: #0099e6;
+  --color-ice: #eaf8ff;
+  --color-ink: #0e1b33;
+  --color-muted: #5b6b86;
+  --radius-card: 1rem;
+  --shadow-soft: 0 8px 30px -12px rgb(7 27 65 / 0.25);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-white text-ink antialiased font-sans; }
+  :focus-visible { outline: 3px solid var(--color-turquoise); outline-offset: 2px; border-radius: 6px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-navy text-white hover:bg-navy-700;
+}
+@utility btn-accent {
+  @apply btn bg-turquoise text-navy hover:bg-turquoise-600 hover:text-white;
+}
+@utility btn-ghost {
+  @apply btn border border-navy/15 text-navy hover:bg-ice;
+}
+@utility card {
+  @apply rounded-2xl bg-white shadow-[0_8px_30px_-12px_rgb(7_27_65/0.25)];
+}
+@utility input {
+  @apply w-full rounded-xl border border-navy/15 bg-white px-3.5 py-2.5 text-ink placeholder:text-muted/70 focus:border-turquoise focus:outline-none focus:ring-2 focus:ring-turquoise/30;
+}
+@utility label {
+  @apply mb-1 block text-sm font-semibold text-navy;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold text-navy shadow backdrop-blur;
+}
+@utility container-aqua {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+/* Reflets aquatiques animés (bandeau d'accueil) */
+.water-surface {
+  background:
+    radial-gradient(120% 80% at 70% 10%, rgb(255 255 255 / 0.25), transparent 60%),
+    linear-gradient(180deg, #0aa9d6 0%, #0587c9 45%, #046aa8 100%);
+}
+.water-caustics {
+  background-image:
+    radial-gradient(closest-side, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(closest-side, rgb(255 255 255 / 0.25), transparent),
+    radial-gradient(closest-side, rgb(255 255 255 / 0.2), transparent);
+  background-size: 180px 120px, 260px 170px, 140px 210px;
+  background-position: 0 0, 60px 40px, 120px 90px;
+  mix-blend-mode: soft-light;
+  animation: caustics 14s linear infinite;
+}
+@keyframes caustics {
+  from { background-position: 0 0, 60px 40px, 120px 90px; }
+  to { background-position: 180px 120px, -200px 210px, 260px -120px; }
+}

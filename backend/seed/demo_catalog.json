@@ -1,0 +1,126 @@
+{
+  "_note": "Données de démonstration FICTIVES. Prix, marques et tarifs illustratifs à valider avant toute mise en vente.",
+  "swimmer": {"id": "nageur-reference", "name": "Nageur de référence (buste temporaire procédural)"},
+  "categories": [
+    {"slug": "lunettes", "name": "Lunettes", "sort": 1},
+    {"slug": "bonnets", "name": "Bonnets", "sort": 2},
+    {"slug": "maillots", "name": "Maillots", "sort": 3},
+    {"slug": "palmes", "name": "Palmes", "sort": 4},
+    {"slug": "planches", "name": "Planches", "sort": 5},
+    {"slug": "tubas", "name": "Tubas", "sort": 6},
+    {"slug": "sacs", "name": "Sacs", "sort": 7},
+    {"slug": "accessoires", "name": "Accessoires", "sort": 8}
+  ],
+  "brands": [
+    {"slug": "aqua", "name": "AQUA"},
+    {"slug": "lagune", "name": "Lagune"},
+    {"slug": "corail", "name": "Corail"}
+  ],
+  "models": [
+    {"key": "goggles:aero", "name": "Aero Pro (temporaire)", "slot": "goggles", "anchor": "eyes", "tintSlot": "frame",
+     "materials": {"frame": {"roughness": 0.35, "metalness": 0.0, "opacity": 1}, "lens": {"color": "#1d2b3a", "roughness": 0.05, "metalness": 0.6, "opacity": 0.55, "envMapIntensity": 1.6}, "gasket": {"color": "#0b1220", "roughness": 0.6, "opacity": 1}, "strap": {"roughness": 0.5, "opacity": 1}}},
+    {"key": "goggles:classic", "name": "Vision Classic (temporaire)", "slot": "goggles", "anchor": "eyes", "tintSlot": "frame",
+     "materials": {"frame": {"roughness": 0.4, "metalness": 0.0, "opacity": 1}, "lens": {"color": "#2a3440", "roughness": 0.05, "metalness": 0.3, "opacity": 0.45, "envMapIntensity": 1.2}, "gasket": {"color": "#111418", "roughness": 0.7, "opacity": 1}, "strap": {"roughness": 0.55, "opacity": 1}}},
+    {"key": "goggles:racer", "name": "Racer Miroir (temporaire)", "slot": "goggles", "anchor": "eyes", "tintSlot": "frame",
+     "materials": {"frame": {"roughness": 0.3, "metalness": 0.0, "opacity": 1}, "lens": {"color": "#ff7a1a", "roughness": 0.02, "metalness": 1.0, "opacity": 0.85, "envMapIntensity": 2.2}, "gasket": {"color": "#1a1a1a", "roughness": 0.6, "opacity": 1}, "strap": {"roughness": 0.45, "opacity": 1}}},
+    {"key": "cap:hydro", "name": "Hydro silicone (temporaire)", "slot": "cap", "anchor": "skull", "tintSlot": "shell",
+     "materials": {"shell": {"roughness": 0.32, "metalness": 0.0, "opacity": 1, "envMapIntensity": 1.0}}},
+    {"key": "cap:dome", "name": "Dôme Pro (temporaire)", "slot": "cap", "anchor": "skull", "tintSlot": "shell",
+     "materials": {"shell": {"roughness": 0.18, "metalness": 0.0, "opacity": 1, "envMapIntensity": 1.3}}},
+    {"key": "cap:lycra", "name": "Confort Lycra (temporaire)", "slot": "cap", "anchor": "skull", "tintSlot": "shell",
+     "materials": {"shell": {"roughness": 0.85, "metalness": 0.0, "opacity": 1, "envMapIntensity": 0.4}}}
+  ],
+  "products": [
+    {"slug": "lunettes-aero-pro", "category": "lunettes", "brand": "aqua", "name": "Aero Pro", "model": "goggles:aero", "tryOnSlot": "goggles",
+     "shortDescription": "Lunettes d'entraînement à large champ de vision, verres fumés anti-buée.",
+     "description": "Monture souple et joints confortables pour les longues séances. Verres fumés traités anti-buée et anti-UV, pont de nez interchangeable (3 tailles), sangle double réglable.",
+     "material": "Monture polycarbonate, joints et sangle silicone", "dimensions": "Largeur 16 cm, verres 5,8 × 3,4 cm", "care": "Rincer à l'eau claire après usage, sécher à l'ombre, ne pas frotter l'intérieur des verres.", "sizeGuide": "Taille unique adulte, pont de nez réglable.", "tags": ["entrainement", "anti-buee"],
+     "variants": [
+       {"sku": "AQ-GOG-AERO-TUR", "colorName": "Turquoise", "colorHex": "#00B8C4", "price": 89000, "stock": 25},
+       {"sku": "AQ-GOG-AERO-NOI", "colorName": "Noir", "colorHex": "#1b1f24", "price": 89000, "stock": 12},
+       {"sku": "AQ-GOG-AERO-BLA", "colorName": "Blanc", "colorHex": "#f2f5f7", "price": 89000, "stock": 1}
+     ]},
+    {"slug": "lunettes-vision-classic", "category": "lunettes", "brand": "lagune", "name": "Vision Classic", "model": "goggles:classic", "tryOnSlot": "goggles",
+     "shortDescription": "Grands verres arrondis et joint épais pour un confort maximal.",
+     "description": "Un modèle polyvalent aux verres larges, idéal pour la natation loisir et l'apprentissage. Joint épais très doux.",
+     "material": "Polycarbonate, silicone", "dimensions": "Largeur 17 cm, verres 6,2 × 4 cm", "care": "Rincer à l'eau claire après usage.", "sizeGuide": "Taille unique adulte.", "tags": ["loisir", "confort"],
+     "variants": [
+       {"sku": "LG-GOG-VISI-NOI", "colorName": "Noir", "colorHex": "#22262b", "price": 65000, "stock": 18},
+       {"sku": "LG-GOG-VISI-MAR", "colorName": "Bleu marine", "colorHex": "#14306b", "price": 65000, "stock": 9}
+     ]},
+    {"slug": "lunettes-racer-miroir", "category": "lunettes", "brand": "aqua", "name": "Racer Miroir", "model": "goggles:racer", "tryOnSlot": "goggles",
+     "shortDescription": "Profil bas de compétition, verres miroir irisés.",
+     "description": "Coques basses hydrodynamiques et verres miroir pour la compétition en extérieur. Ajustement précis, sangle silicone fendue.",
+     "material": "Polycarbonate miroir, silicone", "dimensions": "Largeur 15 cm, verres 5,2 × 3 cm", "care": "Ne pas frotter le revêtement miroir.", "sizeGuide": "Taille unique adulte.", "tags": ["competition", "miroir"],
+     "variants": [
+       {"sku": "AQ-GOG-RACE-ORA", "colorName": "Orange", "colorHex": "#ff7a1a", "price": 79000, "stock": 14},
+       {"sku": "AQ-GOG-RACE-TUR", "colorName": "Turquoise", "colorHex": "#00B8C4", "price": 79000, "stock": 0}
+     ]},
+    {"slug": "bonnet-hydro", "category": "bonnets", "brand": "aqua", "name": "Hydro", "model": "cap:hydro", "tryOnSlot": "cap",
+     "shortDescription": "Bonnet silicone classique, doux et résistant.",
+     "description": "Silicone 100 % souple qui protège les cheveux du chlore. Intérieur légèrement texturé pour faciliter l'enfilage.",
+     "material": "Silicone", "dimensions": "Circonférence 52–60 cm", "care": "Rincer, sécher, talquer légèrement.", "sizeGuide": "Taille unique adulte (tour de tête 52 à 60 cm).", "tags": ["silicone"],
+     "variants": [
+       {"sku": "AQ-CAP-HYDR-MAR", "colorName": "Bleu marine", "colorHex": "#0f2557", "price": 35000, "stock": 40},
+       {"sku": "AQ-CAP-HYDR-BLA", "colorName": "Blanc", "colorHex": "#eef2f5", "price": 35000, "stock": 22},
+       {"sku": "AQ-CAP-HYDR-TUR", "colorName": "Turquoise", "colorHex": "#00B8C4", "price": 35000, "stock": 30},
+       {"sku": "AQ-CAP-HYDR-NOI", "colorName": "Noir", "colorHex": "#16191d", "price": 35000, "stock": 10}
+     ]},
+    {"slug": "bonnet-dome-pro", "category": "bonnets", "brand": "aqua", "name": "Dôme Pro", "model": "cap:dome", "tryOnSlot": "cap",
+     "shortDescription": "Bonnet de compétition en dôme, sans plis.",
+     "description": "Forme en dôme préformée pour réduire la traînée. Silicone épais, finition brillante.",
+     "material": "Silicone épais", "dimensions": "Taille M/L", "care": "Rincer et sécher à plat.", "sizeGuide": "M : 54–57 cm, L : 57–60 cm.", "tags": ["competition"],
+     "variants": [
+       {"sku": "AQ-CAP-DOME-BLA", "colorName": "Blanc", "colorHex": "#f4f6f8", "price": 49000, "stock": 8, "size": "M"},
+       {"sku": "AQ-CAP-DOME-NOI", "colorName": "Noir", "colorHex": "#121417", "price": 49000, "stock": 6, "size": "L"}
+     ]},
+    {"slug": "bonnet-confort-lycra", "category": "bonnets", "brand": "corail", "name": "Confort Lycra", "model": "cap:lycra", "tryOnSlot": "cap",
+     "shortDescription": "Bonnet tissu léger et respirant.",
+     "description": "Tissu polyamide-élasthanne très confortable, ne tire pas les cheveux. Idéal pour l'aquagym.",
+     "material": "80 % polyamide, 20 % élasthanne", "dimensions": "Taille unique", "care": "Lavage à la main à froid.", "sizeGuide": "Taille unique adulte.", "tags": ["tissu", "confort"],
+     "variants": [
+       {"sku": "CR-CAP-LYCR-TUR", "colorName": "Turquoise", "colorHex": "#11b5c2", "price": 25000, "stock": 35},
+       {"sku": "CR-CAP-LYCR-MAR", "colorName": "Bleu marine", "colorHex": "#172b5e", "price": 25000, "stock": 15}
+     ]},
+    {"slug": "maillot-homme-jammer", "category": "maillots", "brand": "aqua", "name": "Jammer Homme Chlore+", "image": "/demo/maillot-jammer.svg",
+     "shortDescription": "Jammer résistant au chlore pour l'entraînement.", "description": "Tissu résistant au chlore, coupe ajustée mi-cuisse.", "material": "Polyester PBT", "dimensions": "—", "care": "Rincer à l'eau froide.", "sizeGuide": "S (38) à XL (44).", "tags": ["homme"],
+     "variants": [
+       {"sku": "AQ-SWM-JAMM-MAR-M", "colorName": "Bleu marine", "colorHex": "#0f2557", "price": 75000, "stock": 10, "size": "M"},
+       {"sku": "AQ-SWM-JAMM-MAR-L", "colorName": "Bleu marine", "colorHex": "#0f2557", "price": 75000, "stock": 6, "size": "L"}
+     ]},
+    {"slug": "maillot-femme-une-piece", "category": "maillots", "brand": "lagune", "name": "Une-pièce Sportive", "image": "/demo/maillot-une-piece.svg",
+     "shortDescription": "Maillot une pièce dos nageur.", "description": "Dos nageur, maintien optimal, résistant au chlore.", "material": "Polyamide, élasthanne", "dimensions": "—", "care": "Rincer à l'eau froide.", "sizeGuide": "36 à 44.", "tags": ["femme"],
+     "variants": [
+       {"sku": "LG-SWM-ONEP-BLE-38", "colorName": "Bleu piscine", "colorHex": "#0099E6", "price": 95000, "stock": 7, "size": "38"},
+       {"sku": "LG-SWM-ONEP-BLE-40", "colorName": "Bleu piscine", "colorHex": "#0099E6", "price": 95000, "stock": 5, "size": "40"}
+     ]},
+    {"slug": "palmes-courtes-training", "category": "palmes", "brand": "aqua", "name": "Palmes courtes Training", "image": "/demo/palmes.svg",
+     "shortDescription": "Palmes courtes pour le travail de jambes.", "description": "Voilure courte, chausson fermé confortable.", "material": "Silicone", "dimensions": "—", "care": "Rincer à l'eau claire.", "sizeGuide": "38-39 à 44-45.", "tags": [],
+     "variants": [
+       {"sku": "AQ-FIN-SHOR-TUR-40", "colorName": "Turquoise", "colorHex": "#00B8C4", "price": 110000, "stock": 6, "size": "40-41"},
+       {"sku": "AQ-FIN-SHOR-TUR-42", "colorName": "Turquoise", "colorHex": "#00B8C4", "price": 110000, "stock": 4, "size": "42-43"}
+     ]},
+    {"slug": "planche-natation", "category": "planches", "brand": "corail", "name": "Planche de natation", "image": "/demo/planche.svg",
+     "shortDescription": "Planche en mousse EVA.", "description": "Mousse EVA haute densité, prise en main ergonomique.", "material": "EVA", "dimensions": "45 × 30 × 3,5 cm", "care": "Rincer à l'eau claire.", "sizeGuide": "Taille unique.", "tags": [],
+     "variants": [{"sku": "CR-KIK-EVA-BLE", "colorName": "Bleu piscine", "colorHex": "#0099E6", "price": 29000, "stock": 20}]},
+    {"slug": "tuba-frontal", "category": "tubas", "brand": "aqua", "name": "Tuba frontal", "image": "/demo/tuba.svg",
+     "shortDescription": "Tuba frontal pour la technique.", "description": "Support frontal réglable, embout silicone.", "material": "Polycarbonate, silicone", "dimensions": "—", "care": "Rincer à l'eau claire.", "sizeGuide": "Taille unique.", "tags": [],
+     "variants": [{"sku": "AQ-SNK-FRNT-NOI", "colorName": "Noir", "colorHex": "#16191d", "price": 69000, "stock": 9}]},
+    {"slug": "sac-piscine-mesh", "category": "sacs", "brand": "lagune", "name": "Sac piscine Mesh", "image": "/demo/sac.svg",
+     "shortDescription": "Sac filet respirant pour équipements mouillés.", "description": "Filet séchage rapide, cordon de serrage.", "material": "Polyester", "dimensions": "45 × 35 cm", "care": "Lavage à la main.", "sizeGuide": "—", "tags": [],
+     "variants": [{"sku": "LG-BAG-MESH-MAR", "colorName": "Bleu marine", "colorHex": "#0f2557", "price": 39000, "stock": 15}]},
+    {"slug": "pince-nez-bouchons", "category": "accessoires", "brand": "corail", "name": "Pince-nez et bouchons d'oreilles", "image": "/demo/accessoires.svg",
+     "shortDescription": "Kit pince-nez et bouchons silicone.", "description": "Kit avec boîte de rangement.", "material": "Silicone", "dimensions": "—", "care": "Rincer.", "sizeGuide": "—", "tags": [],
+     "variants": [{"sku": "CR-ACC-KIT-TUR", "colorName": "Turquoise", "colorHex": "#00B8C4", "price": 15000, "stock": 50}]}
+  ],
+  "_imagesNote": "Produits essayables : image /demo/<sku en minuscules>.svg par variante + /demo/<slug>.svg. Autres : champ image.",
+  "governorates": [
+    ["ARI","Ariana"],["BEJ","Béja"],["BEN","Ben Arous"],["BIZ","Bizerte"],["GAB","Gabès"],["GAF","Gafsa"],
+    ["JEN","Jendouba"],["KAI","Kairouan"],["KAS","Kasserine"],["KEB","Kébili"],["KEF","Le Kef"],["MAH","Mahdia"],
+    ["MAN","Manouba"],["MED","Médenine"],["MON","Monastir"],["NAB","Nabeul"],["SFA","Sfax"],["SID","Sidi Bouzid"],
+    ["SIL","Siliana"],["SOU","Sousse"],["TAT","Tataouine"],["TOZ","Tozeur"],["TUN","Tunis"],["ZAG","Zaghouan"]
+  ],
+  "shipping": {"_note": "Tarif FICTIF de recette : 8 DT partout sauf Tataouine (aucun tarif, pour démontrer le blocage).", "defaultFeeMillimes": 8000, "leadTimeDays": "2–4", "withoutRate": ["TAT"]},
+  "promotions": [{"code": "BIENVENUE10", "kind": "percent", "value": 10, "minSubtotalMillimes": 100000}],
+  "compatibilityDisabled": []
+}

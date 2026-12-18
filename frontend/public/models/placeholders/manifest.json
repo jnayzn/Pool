@@ -1,0 +1,137 @@
+{
+  "generatedAt": "2026-12-18T21:10:38.561Z",
+  "placeholder": true,
+  "license": "Modèle temporaire généré par AQUA (procédural) — libre d'usage interne, NON destiné à la vente.",
+  "files": [
+    {
+      "file": "swimmer.glb",
+      "bytes": 4062752,
+      "sha256": "037a33c779ae0877f12596ff2e8f35ee98808e8f9a6acb2a529533ec81217eed",
+      "kind": "swimmer",
+      "id": "nageur-reference",
+      "placeholder": true,
+      "triangles": 154304,
+      "buildMs": 6224
+    },
+    {
+      "file": "cap-hydro.glb",
+      "bytes": 760548,
+      "sha256": "317c4af1971c94a04ca2c1ea11e80f1bbc3bacdd9e5d9b1496d1f22263262c65",
+      "kind": "cap",
+      "proceduralKey": "cap:hydro",
+      "anchor": "skull",
+      "placeholder": true
+    },
+    {
+      "file": "cap-dome.glb",
+      "bytes": 760544,
+      "sha256": "71cb9365578161020c78b192edfe4c4a53dfa0ee2dc5448f65ae955966d56448",
+      "kind": "cap",
+      "proceduralKey": "cap:dome",
+      "anchor": "skull",
+      "placeholder": true
+    },
+    {
+      "file": "cap-lycra.glb",
+      "bytes": 760552,
+      "sha256": "73d092497dc99b9943e52b0866044bb7d66992b6118c3a1d65f804ebc58b36c0",
+      "kind": "cap",
+      "proceduralKey": "cap:lycra",
+      "anchor": "skull",
+      "placeholder": true
+    },
+    {
+      "file": "goggles-aero.glb",
+      "bytes": 338544,
+      "sha256": "1ecc7e7391a60de5a69722263cbd918dd806ef44edc0980195117c43e447b6c3",
+      "kind": "goggles",
+      "proceduralKey": "goggles:aero",
+      "anchor": "eyes",
+      "placeholder": true,
+      "strapChecks": {
+        "cap:hydro": {
+          "minHeadMarginMm": 0.35,
+          "minCapMarginMm": 0.34,
+          "penetrations": 0
+        },
+        "cap:dome": {
+          "minHeadMarginMm": 0.58,
+          "minCapMarginMm": 0.32,
+          "penetrations": 0
+        },
+        "cap:lycra": {
+          "minHeadMarginMm": 0.34,
+          "minCapMarginMm": 0.32,
+          "penetrations": 0
+        },
+        "none": {
+          "minHeadMarginMm": 0.34,
+          "minCapMarginMm": null,
+          "penetrations": 0
+        }
+      }
+    },
+    {
+      "file": "goggles-classic.glb",
+      "bytes": 338548,
+      "sha256": "d09750ffaa3aa05a8c1d3c09448eae4f6f4bc5e86c6a24d9b6872f4f8fe10657",
+      "kind": "goggles",
+      "proceduralKey": "goggles:classic",
+      "anchor": "eyes",
+      "placeholder": true,
+      "strapChecks": {
+        "cap:hydro": {
+          "minHeadMarginMm": 0.32,
+          "minCapMarginMm": 0.35,
+          "penetrations": 0
+        },
+        "cap:dome": {
+          "minHeadMarginMm": 0.44,
+          "minCapMarginMm": 0.33,
+          "penetrations": 0
+        },
+        "cap:lycra": {
+          "minHeadMarginMm": 0.43,
+          "minCapMarginMm": 0.32,
+          "penetrations": 0
+        },
+        "none": {
+          "minHeadMarginMm": 0.37,
+          "minCapMarginMm": null,
+          "penetrations": 0
+        }
+      }
+    },
+    {
+      "file": "goggles-racer.glb",
+      "bytes": 408068,
+      "sha256": "33cdcb7cdad0eb8dbbbd1f4974dfab9368946d939cdb9d1189198ec2f02d68ae",
+      "kind": "goggles",
+      "proceduralKey": "goggles:racer",
+      "anchor": "eyes",
+      "placeholder": true,
+      "strapChecks": {
+        "cap:hydro": {
+          "minHeadMarginMm": 0.56,
+          "minCapMarginMm": 0.34,
+          "penetrations": 0
+        },
+        "cap:dome": {
+          "minHeadMarginMm": 0.61,
+          "minCapMarginMm": 0.35,
+          "penetrations": 0
+        },
+        "cap:lycra": {
+          "minHeadMarginMm": 0.5,
+          "minCapMarginMm": 0.32,
+          "penetrations": 0
+        },
+        "none": {
+          "minHeadMarginMm": 0.33,
+          "minCapMarginMm": null,
+          "penetrations": 0
+        }
+      }
+    }
+  ]
+}
