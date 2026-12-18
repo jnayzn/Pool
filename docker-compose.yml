@@ -1,0 +1,47 @@
+# AQUA — environnement local de DÉMONSTRATION (données fictives, aucun service externe, aucune dépense).
+#   docker compose up --build   →   http://localhost:8080
+# Pour la production, utiliser docker-compose.prod.yml (voir docs/DEPLOIEMENT.md) : le mode démo y est interdit.
+name: aqua
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: aqua
+      POSTGRES_USER: aqua
+      POSTGRES_PASSWORD: aqua-demo-local-only
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aqua -d aqua"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      AQUA_ENV: development
+      AQUA_DEMO_MODE: "1"
+      DATABASE_URL: postgres://aqua:aqua-demo-local-only@db:5432/aqua
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend,frontend
+      CSRF_TRUSTED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      GUNICORN_FORWARDED_ALLOW_IPS: "*"
+      AQUA_AI_PROVIDER: simulation
+      AQUA_AI_ALLOW_SPEND: "false"
+    volumes:
+      - backend-data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
+  backend-data:

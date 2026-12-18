@@ -78,8 +78,9 @@ export function analyzePenetration(object: THREE.Object3D, toleranceM = 0.002, m
   let inside = 0;
   let maxDepth = 0;
   const meshes: THREE.Mesh[] = [];
-  object.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
+  // Seuls les maillages visibles comptent (ex. la sangle correspondant au bonnet porté)
+  object.traverseVisible((o) => {
+    if ((o as THREE.Mesh).isMesh && !o.name.startsWith("logo")) meshes.push(o as THREE.Mesh);
   });
   const all = meshes.reduce((a, m) => a + m.geometry.getAttribute("position").count, 0);
   const stride = Math.max(1, Math.floor(all / maxSamples));

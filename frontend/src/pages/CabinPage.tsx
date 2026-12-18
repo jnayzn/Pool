@@ -54,6 +54,8 @@ export default function CabinPage() {
   });
   const [failedSlot, setFailedSlot] = useState<TryOnSlot | null>(null);
   const attempted = useRef<Selection>({ goggles: null, cap: null });
+  // Vrai pendant le retour à la dernière sélection valide après un échec : ce rechargement ne doit pas effacer l'alerte.
+  const reverting = useRef<Record<TryOnSlot, boolean>>({ goggles: false, cap: false });
   const addMany = useCart((s) => s.addMany);
   const toast = useToast();
   const me = useAuth((s) => s.me);
@@ -65,8 +67,9 @@ export default function CabinPage() {
       const vid = params.get(key);
       const items = slot === "goggles" ? catalog.goggles : catalog.caps;
       if (vid) {
-        const item = items.find((i) => i.variants.some((v) => v.id === vid));
-        if (item) return { itemId: item.productId, variantId: vid };
+        const item = items.find((i) => i.variants.some((v) => String(v.id) === vid));
+        const variant = item?.variants.find((v) => String(v.id) === vid);
+        if (item && variant) return { itemId: item.productId, variantId: variant.id };
       }
       const first = items[0];
       return first ? { itemId: first.productId, variantId: first.variants[0].id } : null;
@@ -84,9 +87,9 @@ export default function CabinPage() {
   useEffect(() => {
     if (!catalog) return;
     const next = new URLSearchParams(params);
-    if (selection.goggles) next.set("lunettes", selection.goggles.variantId);
+    if (selection.goggles) next.set("lunettes", String(selection.goggles.variantId));
     else next.delete("lunettes");
-    if (selection.cap) next.set("bonnet", selection.cap.variantId);
+    if (selection.cap) next.set("bonnet", String(selection.cap.variantId));
     else next.delete("bonnet");
     if (next.toString() !== params.toString()) setParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,7 +121,8 @@ export default function CabinPage() {
     (slot: TryOnSlot, s: LoadState) => {
       setLoadState((prev) => ({ ...prev, [slot]: s }));
       if (s.status === "ready") {
-        setFailedSlot((f) => (f === slot ? null : f));
+        if (reverting.current[slot]) reverting.current[slot] = false;
+        else setFailedSlot((f) => (f === slot ? null : f));
         setSelection((cur) => {
           lastValid.current = { ...lastValid.current, [slot]: cur[slot] };
           return cur;
@@ -127,6 +131,7 @@ export default function CabinPage() {
       if (s.status === "error") {
         // Conserver la dernière sélection valide et proposer de réessayer
         setFailedSlot(slot);
+        reverting.current[slot] = true;
         setSelection((cur) => ({ ...cur, [slot]: lastValid.current[slot] }));
       }
     },
@@ -137,6 +142,8 @@ export default function CabinPage() {
     const v = variant ?? item.variants.find((x) => x.id === selection[slot]?.variantId) ?? item.variants[0];
     const next = { itemId: item.productId, variantId: v.id };
     attempted.current = { ...attempted.current, [slot]: next };
+    reverting.current[slot] = false;
+    setFailedSlot((f) => (f === slot ? null : f));
     setSelection((s) => ({ ...s, [slot]: next }));
     trackEvent(v.id, "select");
   };
@@ -230,6 +237,7 @@ export default function CabinPage() {
                 className="btn-ghost !px-3 !py-1 text-sm"
                 onClick={() => {
                   const retry = attempted.current[failedSlot];
+                  reverting.current[failedSlot] = false;
                   setFailedSlot(null);
                   if (retry) setSelection((s) => ({ ...s, [failedSlot]: retry }));
                 }}

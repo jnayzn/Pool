@@ -47,7 +47,7 @@ class TryOnCatalogView(APIView):
             .filter(product__status=Product.STATUS_ACTIVE, product__try_on_ready=True,
                     model__isnull=False, model__published_version__isnull=False)
             .select_related("product", "model", "model__published_version")
-            .order_by("product__name", "sort", "pk")
+            .order_by("product__pk", "sort", "pk")  # ordre de création : le premier article est celui proposé par défaut en cabine
         )
         items = {}
         for v in variants:

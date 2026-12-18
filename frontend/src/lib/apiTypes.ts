@@ -37,7 +37,7 @@ export interface ProductList {
     brands: { slug: string; name: string; count: number }[];
     colors: { name: string; hex: string; count: number }[];
     sizes: string[];
-    price: { min: Millimes; max: Millimes };
+    price: { min: Millimes | null; max: Millimes | null };
   };
 }
 
