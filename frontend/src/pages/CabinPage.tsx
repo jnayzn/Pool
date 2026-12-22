@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { formatTnd } from "@/lib/money";
 import type { TryOnCatalog, TryOnItem, TryOnSlot, TryOnVariant } from "@/lib/types";
 import { tryOnSessionId } from "@/lib/session";
+import { isCompatible, NO_PHOTO } from "@/lib/tryon";
 import { useApi } from "@/hooks/useApi";
 import { useCart } from "@/store/cart";
 import { useAuth } from "@/store/auth";
@@ -32,12 +33,6 @@ export function resolve(catalog: TryOnCatalog, slot: TryOnSlot, pick: Pick | nul
   const item = items.find((i) => i.productId === pick.itemId);
   const variant = item?.variants.find((v) => v.id === pick.variantId);
   return item && variant ? { item, variant } : null;
-}
-
-export function isCompatible(catalog: TryOnCatalog, goggles: TryOnItem | null, cap: TryOnItem | null): boolean {
-  if (!goggles || !cap) return true;
-  const rule = catalog.compatibility.find((c) => c.gogglesModelId === goggles.modelId && c.capModelId === cap.modelId);
-  return rule?.status !== "disabled";
 }
 
 function trackEvent(variantId: string, kind: "view" | "select") {
@@ -208,7 +203,7 @@ export default function CabinPage() {
       {[g, c].map((x, i) =>
         x ? (
           <figure key={i} className="card p-3">
-            <img src={x.variant.image ?? ""} alt={`${x.item.productName} ${x.variant.colorName}`} className="photo aspect-square w-full rounded-[10px]" />
+            <img src={x.variant.image ?? NO_PHOTO} alt={`${x.item.productName} ${x.variant.colorName}`} className="photo aspect-square w-full rounded-[10px]" />
             <figcaption className="mt-2 text-sm font-semibold text-navy">
               {x.item.productName}, {x.variant.colorName.toLowerCase()}
               <span className="block text-muted">{formatTnd(x.variant.priceMillimes)}</span>
@@ -360,7 +355,7 @@ function SlotPicker({
               title={disabled ? "Combinaison non validée avec l'autre équipement" : item.productName}
               data-testid={`pick-${item.productSlug}`}
             >
-              {v.image && <img src={v.image} alt="" className="aspect-square w-full object-cover sm:aspect-[5/4]" />}
+              <img src={v.image ?? NO_PHOTO} alt="" className="aspect-square w-full object-cover sm:aspect-[5/4]" />
               {active && (
                 <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-turquoise text-navy">
                   <Icon name="check" className="h-4 w-4" />

@@ -25,7 +25,7 @@ admin_patterns = [
     path("products/<int:pk>/variants", catalog_admin.AdminVariantListView.as_view()),
     path("products/<int:pk>/variants/<int:variant_id>", catalog_admin.AdminVariantDetailView.as_view()),
     path("products/<int:pk>/images", catalog_admin.AdminProductImageView.as_view()),
-    path("products/<int:pk>/images/<int:image_id>", catalog_admin.AdminProductImageDeleteView.as_view()),
+    path("products/<int:pk>/images/<int:image_id>", catalog_admin.AdminProductImageDetailView.as_view()),
     path("variants/<int:pk>/archive", catalog_admin.AdminVariantArchiveView.as_view()),
     path("variants/<int:pk>/stock", catalog_admin.AdminVariantStockView.as_view()),
     path("orders", orders.AdminOrderListView.as_view()),

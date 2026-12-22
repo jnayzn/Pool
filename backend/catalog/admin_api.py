@@ -1,5 +1,4 @@
 """API d'administration du catalogue (rôle admin vérifié côté serveur)."""
-import io
 import uuid
 
 from django.conf import settings
@@ -7,19 +6,19 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import ProtectedError
 from django.utils import timezone
-from PIL import Image
 from rest_framework import generics, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ai.images import sniff_image
 from core.audit import audit
+from core.base_data import is_demo_product
 from core.errors import ApiError, not_found
 from core.permissions import IsAdminRole
+from core.utils import demo_mode
 from orders.models import Promotion
 from tryon.models import Model3D
 
-from . import stock
+from . import photos, stock
 from .models import Brand, Category, Product, ProductImage, Variant
 from .views import product_detail, serialize_image
 
@@ -163,7 +162,7 @@ class AdminProductListView(APIView):
         q = request.query_params.get("q")
         if q:
             qs = qs.filter(name__icontains=q)
-        out = []
+        out, demo = [], demo_mode()
         for p in qs:
             variants = list(p.variants.all())
             active = [v for v in variants if v.archived_at is None]
@@ -177,6 +176,7 @@ class AdminProductListView(APIView):
                 "priceFromMillimes": min((v.price_millimes for v in active), default=None),
                 "available": sum(v.available for v in active),
                 "updatedAt": p.updated_at.isoformat(),
+                "demo": demo and is_demo_product(p, [v.sku for v in variants]),
             })
         return Response(out)
 
@@ -223,7 +223,7 @@ class AdminProductDetailView(APIView):
                 product.delete()
         except ProtectedError:
             raise ApiError("PRODUCT_HAS_ORDERS",
-                           "Ce produit figure dans des commandes : archivez-le (statut « archived ») au lieu de le supprimer.", 409)
+                           "Ce produit a des commandes ou un historique de stock : archivez-le au lieu de le supprimer.", 409)
         return Response(status=204)
 
 
@@ -386,8 +386,16 @@ class AdminVariantStockView(APIView):
 
 # ------------------------------------------------------------------ images
 
-PIL_FORMATS = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
-EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+def _positioned(product):
+    return list(product.images.order_by("sort", "pk"))
+
+
+def _own_variant(product, value):
+    if value in (None, ""):
+        return None
+    if not str(value).isdigit() or not product.variants.filter(pk=value).exists():
+        raise ApiError("VALIDATION_ERROR", "Variante inconnue pour ce produit.", 400)
+    return int(value)
 
 
 class AdminProductImageView(APIView):
@@ -399,39 +407,54 @@ class AdminProductImageView(APIView):
         if upload is None:
             raise ApiError("VALIDATION_ERROR", "Ajoutez une image (champ « file »).", 400)
         if upload.size > settings.AQUA_IMAGE_MAX_BYTES:
-            raise ApiError("IMAGE_TOO_LARGE", "Image trop lourde (5 Mo maximum).", 400)
-        data = upload.read()
-        mime = sniff_image(data)
-        if mime is None:
-            raise ApiError("IMAGE_INVALID", "Format refusé : PNG, JPEG ou WebP uniquement (signature vérifiée).", 400)
-        try:
-            with Image.open(io.BytesIO(data)) as img:
-                if img.format != PIL_FORMATS[mime]:
-                    raise ValueError
-                img.verify()
-        except Exception:
-            raise ApiError("IMAGE_INVALID", "Image corrompue ou extension trompeuse.", 400)
-        variant_id = request.data.get("variantId") or None
-        if variant_id is not None:
-            if not product.variants.filter(pk=variant_id).exists():
-                raise ApiError("VALIDATION_ERROR", "Variante inconnue pour ce produit.", 400)
-        try:
-            sort = int(request.data.get("sort") or 0)
-        except ValueError:
-            sort = 0
-        image = ProductImage(product=product, variant_id=variant_id, alt=(request.data.get("alt") or "")[:200], sort=sort)
-        image.file.save(f"{uuid.uuid4().hex}.{EXT[mime]}", ContentFile(data), save=True)
+            raise ApiError("IMAGE_TOO_LARGE", f"Image trop lourde ({settings.AQUA_IMAGE_MAX_BYTES // (1024 * 1024)} Mo maximum).", 400)
+        variant_id = _own_variant(product, request.data.get("variantId"))
+        data = photos.optimise(upload.read())
+        last = _positioned(product)[-1:]
+        image = ProductImage(product=product, variant_id=variant_id, alt=(request.data.get("alt") or "")[:200],
+                             sort=last[0].sort + 1 if last else 0)
+        image.file.save(f"{uuid.uuid4().hex}.webp", ContentFile(data), save=True)
         audit(request.user, "product_image.added", product, {"imageId": image.pk}, request)
         return Response(serialize_image(image), status=201)
 
 
-class AdminProductImageDeleteView(APIView):
+class ImagePatchSerializer(serializers.Serializer):
+    alt = serializers.CharField(max_length=200, allow_blank=True, required=False)
+    variantId = serializers.IntegerField(allow_null=True, required=False)
+    position = serializers.IntegerField(min_value=0, required=False)
+
+
+class AdminProductImageDetailView(APIView):
     permission_classes = [IsAdminRole]
 
-    def delete(self, request, pk, image_id):
+    def _get(self, pk, image_id):
         image = ProductImage.objects.filter(pk=image_id, product_id=pk).first()
         if image is None:
             raise not_found("Image introuvable.")
+        return image
+
+    def patch(self, request, pk, image_id):
+        """Texte alternatif, variante associée et place parmi les photos (0 = photo principale)."""
+        image, product = self._get(pk, image_id), _get_product(pk)
+        ser = ImagePatchSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        with transaction.atomic():
+            if "alt" in d:
+                image.alt = d["alt"]
+            if "variantId" in d:
+                image.variant_id = _own_variant(product, d["variantId"])
+            image.save(update_fields=["alt", "variant"])
+            if "position" in d:
+                others = [i for i in _positioned(product) if i.pk != image.pk]
+                others.insert(d["position"], image)
+                for index, item in enumerate(others):
+                    ProductImage.objects.filter(pk=item.pk).update(sort=index)
+            audit(request.user, "product_image.updated", product, {"imageId": image.pk, **d}, request)
+        return Response([serialize_image(i) for i in _positioned(product)])
+
+    def delete(self, request, pk, image_id):
+        image = self._get(pk, image_id)
         if image.file:
             image.file.delete(save=False)
         image.delete()

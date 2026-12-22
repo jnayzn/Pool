@@ -9,6 +9,7 @@ import { useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
 import type { ProductDetail, ProductList } from "@/lib/apiTypes";
 import { formatTnd } from "@/lib/money";
+import { NO_PHOTO } from "@/lib/tryon";
 import type { TryOnCatalog } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useCart } from "@/store/cart";
@@ -66,12 +67,14 @@ export default function ProductPage() {
 
   const images = useMemo(() => {
     if (!p) return [];
-    const forVariant = p.images.filter((i) => i.variantId === variant?.id);
+    // Une photo liée à une couleur vaut pour toutes ses tailles
+    const sameColor = p.variants.filter((v) => v.colorName === variant?.colorName).map((v) => v.id);
+    const forVariant = p.images.filter((i) => i.variantId && sameColor.includes(i.variantId));
     const generic = p.images.filter((i) => !i.variantId);
     const list = [...forVariant, ...generic];
     return list.length ? list : p.images;
   }, [p, variant]);
-  useEffect(() => setImageIdx(0), [variant?.id]);
+  useEffect(() => setImageIdx(0), [variant?.colorName]);
 
   const tryItem = tryon && p ? [...tryon.goggles, ...tryon.caps].find((i) => i.productId === p.id) : null;
   const spec: EquipSpec | null =
@@ -144,10 +147,10 @@ export default function ProductPage() {
                 compact
                 goggles={spec.slot === "goggles" ? spec : null}
                 cap={spec.slot === "cap" ? spec : null}
-                fallback={<img src={images[0]?.url} alt={images[0]?.alt} className="h-full w-full object-cover" />}
+                fallback={<img src={images[0]?.url ?? NO_PHOTO} alt={images[0]?.alt ?? ""} className="h-full w-full object-cover" />}
               />
             ) : (
-              <img src={images[imageIdx]?.url} alt={images[imageIdx]?.alt || p.name} className="h-full w-full object-cover" />
+              <img src={images[imageIdx]?.url ?? NO_PHOTO} alt={images[imageIdx]?.alt || p.name} className="h-full w-full object-cover" />
             )}
           </div>
           {(images.length > 1 || spec) && (

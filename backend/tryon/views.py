@@ -69,9 +69,10 @@ class TryOnCatalogView(APIView):
                     "variants": [],
                     "thumbnail": None,
                 }
-            photo = next((i.url for i in (*v.images.all(), *v.product.images.all())), None)
+            own = [i.url for i in v.images.all()] or [i.url for i in v.product.images.all()]
             items[key]["variants"].append({
-                "image": photo,
+                "image": own[0] if own else None,
+                "imageHover": own[1] if len(own) > 1 else None,
                 "id": v.pk, "sku": v.sku, "colorName": v.color_name, "colorHex": v.color_hex,
                 "priceMillimes": v.price_millimes, "compareAtMillimes": v.compare_at_millimes, "available": v.available,
             })

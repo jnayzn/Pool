@@ -3,25 +3,17 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, ScrollRestoration } fr
 import { Icon } from "@/components/ui/Icon";
 import { Toaster } from "@/components/ui/Toast";
 import { cartCount, useCart } from "@/store/cart";
+import { useApi } from "@/hooks/useApi";
+import type { CategoryDto } from "@/lib/apiTypes";
 import { useAuth } from "@/store/auth";
 import { Logo } from "./Logo";
 
-const NAV = [
+/** `category` : l'entrée disparaît du menu quand cette catégorie n'a plus d'article en vente. */
+const NAV: { to: string; label: string; end?: boolean; category?: string }[] = [
   { to: "/boutique", label: "Boutique", end: true },
-  { to: "/boutique/maillots", label: "Natation" },
-  { to: "/boutique/accessoires", label: "Accessoires" },
+  { to: "/boutique/maillots", label: "Natation", category: "maillots" },
+  { to: "/boutique/accessoires", label: "Accessoires", category: "accessoires" },
   { to: "/cabine", label: "Cabine 3D" },
-];
-
-const CATEGORIES = [
-  ["lunettes", "Lunettes"],
-  ["bonnets", "Bonnets"],
-  ["maillots", "Maillots"],
-  ["palmes", "Palmes"],
-  ["planches", "Planches"],
-  ["tubas", "Tubas"],
-  ["sacs", "Sacs"],
-  ["accessoires", "Accessoires"],
 ];
 
 export function DemoBanner() {
@@ -40,7 +32,7 @@ export function DemoBanner() {
   if (!demo) return null;
   return (
     <div ref={measure} className="bg-navy px-4 py-2 text-center text-[13px] leading-snug text-white" role="note" data-testid="demo-banner">
-      <strong className="font-bold">Mode démonstration.</strong> Produits et prix fictifs : aucune commande n'est expédiée ni encaissée.
+      <strong className="font-bold">Mode démonstration.</strong> Les produits et les prix peuvent être fictifs, aucune commande n'est expédiée ni encaissée.
     </div>
   );
 }
@@ -61,6 +53,9 @@ function FooterList({ title, links }: { title: string; links: string[][] }) {
 }
 
 export function Layout() {
+  const { data: categories } = useApi<CategoryDto[]>("/api/categories");
+  const filled = categories?.filter((c) => c.productCount) ?? [];
+  const nav = NAV.filter((n) => !n.category || !categories || filled.some((c) => c.slug === n.category));
   const lines = useCart((s) => s.lines);
   const count = cartCount(lines);
   const { me, refresh, loadConfig } = useAuth();
@@ -107,7 +102,7 @@ export function Layout() {
             <Logo className="h-9 lg:h-10" />
           </Link>
           <nav className="hidden flex-1 items-center gap-8 lg:flex" aria-label="Navigation principale">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <NavLink
                 key={n.to}
                 to={n.to}
@@ -146,7 +141,7 @@ export function Layout() {
         {menu && (
           <nav className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-white lg:hidden" aria-label="Menu mobile">
             <div className="container-aqua grid gap-1 py-3">
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <Link key={n.to} to={n.to} className="-mx-1 rounded-[10px] px-1 py-2.5 text-xl font-bold tracking-tight text-navy">
                   {n.label}
                 </Link>
@@ -156,9 +151,9 @@ export function Layout() {
               </Link>
               <p className="mt-3 border-t border-line pt-4 text-sm text-muted">Toutes les catégories</p>
               <div className="grid grid-cols-2 gap-x-4">
-                {CATEGORIES.map(([slug, label]) => (
-                  <Link key={slug} to={`/boutique/${slug}`} className="py-2.5 font-semibold text-navy">
-                    {label}
+                {filled.map((c) => (
+                  <Link key={c.slug} to={`/boutique/${c.slug}`} className="py-2.5 font-semibold text-navy">
+                    {c.name}
                   </Link>
                 ))}
               </div>
@@ -181,7 +176,7 @@ export function Layout() {
                 Équipement de natation livré à domicile en Tunisie. Vous réglez à la réception du colis.
               </p>
             </div>
-            <FooterList title="Boutique" links={CATEGORIES.slice(0, 5).map(([slug, label]) => [`/boutique/${slug}`, label])} />
+            <FooterList title="Boutique" links={[...filled.slice(0, 5).map((c) => [`/boutique/${c.slug}`, c.name]), ["/boutique", "Tous les articles"]]} />
             <FooterList title="Service client" links={[["/suivi", "Suivre ma commande"], ["/infos/livraison", "Livraison et paiement"], ["/infos/retours", "Retours"]]} />
             <FooterList title="Informations" links={[["/infos/conditions", "Conditions de vente"], ["/infos/confidentialite", "Confidentialité"], ["/infos/modeles-3d", "Cabine 3D et crédits"]]} />
           </div>

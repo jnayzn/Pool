@@ -1,144 +1,188 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type DragEvent } from "react";
 import { api } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import { Icon } from "@/components/ui/Icon";
 import type { AdminImage, AdminProduct } from "@/components/admin/adminTypes";
 import { errorMessage } from "@/components/admin/format";
-import { ErrorBox, Field, invalid, Spinner, useConfirm } from "@/components/admin/ui";
+import { ErrorBox, Spinner, useConfirm } from "@/components/admin/ui";
 
 const ALLOWED = ["image/png", "image/jpeg", "image/webp"];
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 15 * 1024 * 1024;
+
+/** Une photo se lie à une couleur : toutes les tailles de cette couleur l'affichent. */
+function colorsOf(product: AdminProduct) {
+  const seen = new Map<string, number>();
+  for (const v of product.variants) if (!v.archived && !seen.has(v.colorName)) seen.set(v.colorName, v.id);
+  return [...seen].map(([name, variantId]) => ({ name, variantId }));
+}
 
 export function ImagesSection({ product, onChanged }: { product: AdminProduct; onChanged: () => void }) {
   const titleId = useId();
   const uid = useId();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [alt, setAlt] = useState("");
   const [variantId, setVariantId] = useState("");
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
   const toast = useToast((s) => s.show);
   const { confirm, element: confirmDialog } = useConfirm();
-
-  const variantLabel = (id: number | null) => {
-    if (id === null) return "Toutes les variantes";
-    const v = product.variants.find((x) => x.id === id);
-    return v ? `${v.colorName}${v.size ? ` · ${v.size}` : ""} (${v.sku})` : `Variante n°${id}`;
+  const colors = colorsOf(product);
+  const colorOf = (id: number | null) => {
+    const name = product.variants.find((v) => v.id === id)?.colorName;
+    return String(colors.find((c) => c.name === name)?.variantId ?? id ?? "");
   };
 
-  function pick(f: File | null) {
-    setFile(f);
-    setError(null);
-    if (!f) return setFileError(null);
-    if (!ALLOWED.includes(f.type)) setFileError("Format refusé : PNG, JPEG ou WebP uniquement.");
-    else if (f.size > MAX_BYTES) setFileError(`Image trop lourde (${(f.size / 1024 / 1024).toFixed(1).replace(".", ",")} Mo) : 5 Mo maximum.`);
-    else setFileError(null);
-  }
-
-  async function upload(e: FormEvent) {
-    e.preventDefault();
-    if (!file) return setFileError("Choisissez une image.");
-    if (fileError) return;
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("alt", alt.trim());
-    if (variantId) fd.append("variantId", variantId);
-    setUploading(true);
-    setError(null);
-    try {
-      await api(`/api/admin/products/${product.id}/images`, { method: "POST", body: fd });
-      toast("Image ajoutée.");
-      setFile(null);
-      setAlt("");
-      setVariantId("");
-      if (fileRef.current) fileRef.current.value = "";
+  async function upload(files: File[]) {
+    const failed: string[] = [];
+    let done = 0;
+    for (const [i, file] of files.entries()) {
+      setProgress(`Envoi ${i + 1} sur ${files.length}`);
+      if (!ALLOWED.includes(file.type)) {
+        failed.push(`${file.name} : format refusé. Utilisez JPEG, PNG ou WebP (une photo iPhone HEIC doit être exportée en JPEG).`);
+        continue;
+      }
+      if (file.size > MAX_BYTES) {
+        failed.push(`${file.name} : ${(file.size / 1024 / 1024).toFixed(1).replace(".", ",")} Mo, pour 15 Mo maximum.`);
+        continue;
+      }
+      const color = colors.find((c) => String(c.variantId) === variantId)?.name;
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("alt", color ? `${product.name} ${color.toLowerCase()}` : product.name);
+      if (variantId) fd.append("variantId", variantId);
+      try {
+        await api(`/api/admin/products/${product.id}/images`, { method: "POST", body: fd });
+        done++;
+      } catch (err) {
+        failed.push(`${file.name} : ${errorMessage(err)}`);
+      }
+    }
+    setProgress(null);
+    setErrors(failed);
+    if (fileRef.current) fileRef.current.value = "";
+    if (done) {
+      toast(done > 1 ? `${done} photos ajoutées.` : "Photo ajoutée.");
       onChanged();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setUploading(false);
     }
   }
 
-  async function remove(img: AdminImage) {
-    const ok = await confirm({ title: "Supprimer cette image ?", message: "L'image sera définitivement supprimée de la fiche produit.", confirmLabel: "Supprimer", danger: true });
-    if (ok === null) return;
+  async function change(img: AdminImage, json: Record<string, unknown>, message: string) {
     try {
-      await api(`/api/admin/products/${product.id}/images/${img.id}`, { method: "DELETE" });
-      toast("Image supprimée.");
+      await api(`/api/admin/products/${product.id}/images/${img.id}`, { method: "PATCH", json });
+      toast(message);
     } catch (err) {
       toast(errorMessage(err), { tone: "error" });
     }
     onChanged();
   }
 
+  async function remove(img: AdminImage) {
+    const ok = await confirm({ title: "Supprimer cette photo ?", message: "La photo sera définitivement supprimée de la fiche produit.", confirmLabel: "Supprimer", danger: true });
+    if (ok === null) return;
+    try {
+      await api(`/api/admin/products/${product.id}/images/${img.id}`, { method: "DELETE" });
+      toast("Photo supprimée.");
+    } catch (err) {
+      toast(errorMessage(err), { tone: "error" });
+    }
+    onChanged();
+  }
+
+  function drop(e: DragEvent) {
+    e.preventDefault();
+    setOver(false);
+    if (!progress) void upload([...e.dataTransfer.files]);
+  }
+
+  const small = "grid h-8 w-8 place-items-center rounded-[8px] text-navy hover:bg-ice disabled:opacity-30";
   return (
     <section className="card mt-6 p-6" aria-labelledby={titleId}>
       {confirmDialog}
       <h2 id={titleId} className="text-lg font-extrabold text-navy">
-        Images
+        Photos
       </h2>
-      <p className="mb-4 text-sm text-muted">PNG, JPEG ou WebP, 5 Mo maximum. Le serveur vérifie la signature réelle du fichier.</p>
+      <p className="mb-4 text-sm text-muted">
+        La première photo représente l'article dans la boutique, la deuxième apparaît au survol. Des photos carrées sur fond clair donnent le meilleur résultat.
+      </p>
 
-      {product.images.length === 0 ? (
-        <p className="mb-4 rounded-xl bg-ice px-4 py-6 text-center text-sm text-muted">Aucune image pour l'instant.</p>
-      ) : (
-        <ul className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {product.images.map((img) => (
+      {product.images.length > 0 && (
+        <ul className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" data-testid="product-images">
+          {product.images.map((img, i) => (
             <li key={img.id} className="overflow-hidden rounded-xl border border-navy/10">
-              <img src={img.url} alt={img.alt || ""} className="aspect-square w-full bg-ice object-contain" loading="lazy" />
-              <div className="space-y-1 p-2 text-xs">
-                <p className="truncate font-semibold text-navy" title={img.alt}>
-                  {img.alt || <span className="italic text-muted">Sans texte alternatif</span>}
-                </p>
-                <p className="truncate text-muted">{variantLabel(img.variantId)}</p>
-                <button type="button" className="inline-flex items-center gap-1 font-bold text-red-700 hover:underline" onClick={() => remove(img)}>
-                  <Icon name="trash" className="h-3.5 w-3.5" /> Supprimer
-                </button>
+              <div className="relative">
+                <img src={img.url} alt={img.alt || ""} className="aspect-square w-full bg-ice object-cover" loading="lazy" />
+                {i < 2 && <span className="absolute left-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-navy">{i === 0 ? "Principale" : "Au survol"}</span>}
+              </div>
+              <div className="space-y-2 p-2 text-xs">
+                <input
+                  key={img.alt}
+                  className="input !px-2 !py-1.5 text-xs"
+                  aria-label={`Description de la photo ${i + 1}`}
+                  placeholder="Description"
+                  maxLength={200}
+                  defaultValue={img.alt}
+                  onBlur={(e) => e.target.value.trim() !== img.alt && change(img, { alt: e.target.value.trim() }, "Description enregistrée.")}
+                />
+                {colors.length > 0 && (
+                  <select className="input !px-2 !py-1.5 text-xs" aria-label={`Couleur de la photo ${i + 1}`} value={colorOf(img.variantId)} onChange={(e) => change(img, { variantId: e.target.value ? Number(e.target.value) : null }, "Couleur enregistrée.")}>
+                    <option value="">Toutes les couleurs</option>
+                    {colors.map((c) => (
+                      <option key={c.variantId} value={c.variantId}>{c.name}</option>
+                    ))}
+                  </select>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="flex">
+                    <button type="button" className={small} disabled={i === 0} aria-label={`Avancer la photo ${i + 1}`} onClick={() => change(img, { position: i - 1 }, "Ordre enregistré.")}>
+                      <Icon name="chevron" className="h-4 w-4 rotate-180" />
+                    </button>
+                    <button type="button" className={small} disabled={i === product.images.length - 1} aria-label={`Reculer la photo ${i + 1}`} onClick={() => change(img, { position: i + 1 }, "Ordre enregistré.")}>
+                      <Icon name="chevron" className="h-4 w-4" />
+                    </button>
+                  </span>
+                  <button type="button" className={`${small} !text-red-700`} aria-label={`Supprimer la photo ${i + 1}`} onClick={() => remove(img)}>
+                    <Icon name="trash" className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </li>
           ))}
         </ul>
       )}
 
-      <form onSubmit={upload} noValidate className="grid gap-3 rounded-2xl border border-dashed border-navy/20 p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-        <Field label="Fichier image" htmlFor={`${uid}-f`} error={fileError} required>
-          <input
-            ref={fileRef}
-            id={`${uid}-f`}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ice file:px-3 file:py-2 file:font-semibold file:text-navy"
-            onChange={(e) => pick(e.target.files?.[0] ?? null)}
-            {...invalid(`${uid}-f`, fileError)}
-          />
-        </Field>
-        <Field label="Texte alternatif" htmlFor={`${uid}-a`} hint="Décrit l'image pour l'accessibilité">
-          <input id={`${uid}-a`} className="input" maxLength={200} value={alt} onChange={(e) => setAlt(e.target.value)} />
-        </Field>
-        <Field label="Variante" htmlFor={`${uid}-v`}>
-          <select id={`${uid}-v`} className="input" value={variantId} onChange={(e) => setVariantId(e.target.value)}>
-            <option value="">Toutes les variantes</option>
-            {product.variants
-              .filter((v) => !v.archived)
-              .map((v) => (
-                <option key={v.id} value={v.id}>
-                  {variantLabel(v.id)}
-                </option>
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={drop}
+        className={`flex flex-wrap items-end gap-4 rounded-2xl border border-dashed p-5 ${over ? "border-turquoise bg-ice" : "border-navy/25"}`}
+      >
+        {colors.length > 1 && (
+          <div>
+            <label className="label" htmlFor={`${uid}-v`}>Couleur montrée</label>
+            <select id={`${uid}-v`} className="input" value={variantId} onChange={(e) => setVariantId(e.target.value)}>
+              <option value="">Toutes les couleurs</option>
+              {colors.map((c) => (
+                <option key={c.variantId} value={c.variantId}>{c.name}</option>
               ))}
-          </select>
-        </Field>
-        <button type="submit" className="btn-primary" disabled={uploading || !file || Boolean(fileError)}>
-          {uploading ? <Spinner /> : <Icon name="upload" className="h-4 w-4" />} Téléverser
-        </button>
-        {error && (
-          <div className="sm:col-span-2 lg:col-span-4">
-            <ErrorBox message={error} />
+            </select>
           </div>
         )}
-      </form>
+        <button type="button" className="btn-primary" disabled={progress !== null} onClick={() => fileRef.current?.click()}>
+          {progress ? <Spinner /> : <Icon name="upload" className="h-4 w-4" />} {progress ?? "Ajouter des photos"}
+        </button>
+        <input ref={fileRef} type="file" multiple accept={ALLOWED.join(",")} className="sr-only" tabIndex={-1} aria-label="Fichiers photo" onChange={(e) => upload([...(e.target.files ?? [])])} />
+        <p className="min-w-56 flex-1 text-sm text-muted">
+          Choisissez plusieurs photos d'un coup, ou déposez-les ici. JPEG, PNG ou WebP, 15 Mo chacune. Elles sont redressées et allégées automatiquement.
+        </p>
+      </div>
+      {errors.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {errors.map((m) => <ErrorBox key={m} message={m} />)}
+        </div>
+      )}
     </section>
   );
 }

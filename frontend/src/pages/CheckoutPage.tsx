@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { api, ApiError } from "@/lib/api";
 import type { GovernorateDto, OrderPublic, Quote } from "@/lib/apiTypes";
 import { formatTnd } from "@/lib/money";
+import { NO_PHOTO } from "@/lib/tryon";
 import type { Address } from "@/lib/types";
 import { hasTryOnSession } from "@/lib/session";
 import { useAuth } from "@/store/auth";
@@ -195,7 +196,7 @@ export default function CheckoutPage() {
           <ul className="mt-4 space-y-3 text-[15px]">
             {(quote?.lines ?? []).map((l) => (
               <li key={l.variantId} className="flex items-center gap-3">
-                <img src={lines.find((x) => x.variantId === l.variantId)?.image ?? ""} alt="" className="photo h-14 w-14 shrink-0 rounded-[10px]" />
+                <img src={lines.find((x) => x.variantId === l.variantId)?.image ?? NO_PHOTO} alt="" className="photo h-14 w-14 shrink-0 rounded-[10px]" />
                 <span className="flex-1 leading-snug"><span className="font-bold text-navy">{l.productName}</span><span className="block text-muted">{l.variantLabel}, quantité {l.quantity}</span></span>
                 <span className="font-bold text-navy">{formatTnd(l.lineTotalMillimes)}</span>
               </li>

@@ -9,7 +9,8 @@ export interface AppConfig {
   currency: "TND";
 }
 
-export interface CategoryDto { id: string; slug: string; name: string; sort: number; productCount?: number }
+/** `image` : photo de l'article le plus récent de la catégorie. */
+export interface CategoryDto { id: string; slug: string; name: string; sort: number; productCount?: number; image?: string | null }
 export interface BrandDto { id: string; slug: string; name: string }
 
 export interface ProductCard {
@@ -34,6 +35,7 @@ export interface ProductList {
   count: number;
   page: number;
   pageSize: number;
+  pageCount: number;
   results: ProductCard[];
   facets: {
     brands: { slug: string; name: string; count: number }[];

@@ -96,6 +96,12 @@ export function VariantsSection({
 }) {
   const titleId = useId();
   const [adding, setAdding] = useState(false);
+  /** Variante recopiée : mêmes couleur, prix et modèle, il ne reste que la taille et la référence. */
+  const [template, setTemplate] = useState<AdminVariant | null>(null);
+  const openEditor = (from: AdminVariant | null) => {
+    setTemplate(from);
+    setAdding(true);
+  };
   const [stockFor, setStockFor] = useState<AdminVariant | null>(null);
   const { confirm, element: confirmDialog } = useConfirm();
   const toast = useToast((s) => s.show);
@@ -137,7 +143,7 @@ export function VariantsSection({
           </p>
         </div>
         {!adding && (
-          <button type="button" className="btn-accent" onClick={() => setAdding(true)}>
+          <button type="button" className="btn-accent" onClick={() => openEditor(null)}>
             <Icon name="plus" className="h-4 w-4" /> Ajouter une variante
           </button>
         )}
@@ -152,8 +158,9 @@ export function VariantsSection({
 
       {adding && (
         <VariantEditor
-          key="new"
+          key={`new-${template?.id ?? ""}`}
           isNew
+          template={template ?? undefined}
           others={product.variants}
           productId={product.id}
           slotModels={slotModels}
@@ -182,6 +189,7 @@ export function VariantsSection({
             onSaved={onChanged}
             onStock={() => setStockFor(v)}
             onArchive={() => archive(v)}
+            onDuplicate={() => openEditor(v)}
           />
         ))}
       </div>
@@ -223,6 +231,7 @@ export function VariantsSection({
 
 function VariantEditor({
   variant,
+  template,
   isNew = false,
   others,
   productId,
@@ -232,8 +241,10 @@ function VariantEditor({
   onCancel,
   onStock,
   onArchive,
+  onDuplicate,
 }: {
   variant?: AdminVariant;
+  template?: AdminVariant;
   isNew?: boolean;
   others: AdminVariant[];
   productId: number;
@@ -243,8 +254,9 @@ function VariantEditor({
   onCancel?: () => void;
   onStock?: () => void;
   onArchive?: () => void;
+  onDuplicate?: () => void;
 }) {
-  const initial = toDraft(variant);
+  const initial = template ? { ...toDraft(template), size: "" } : toDraft(variant);
   const [d, setD] = useState<Draft>(initial);
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saving, setSaving] = useState(false);
@@ -286,7 +298,7 @@ function VariantEditor({
 
   return (
     <form onSubmit={submit} noValidate className={`rounded-2xl border p-4 ${isNew ? "border-turquoise bg-turquoise-50/40" : "border-navy/10"}`} aria-label={isNew ? "Nouvelle variante" : `Variante ${variant?.sku}`}>
-      {isNew && <p className="mb-3 font-bold text-navy">Nouvelle variante</p>}
+      {isNew && <p className="mb-3 font-bold text-navy">{template ? `Nouvelle variante d'après ${template.sku} : changez la taille et la référence` : "Nouvelle variante"}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <Field label="SKU" htmlFor={fid("sku")} error={errors.sku} required>
           <input id={fid("sku")} className="input font-mono text-sm uppercase" value={d.sku} onChange={(e) => set("sku", e.target.value)} {...invalid(fid("sku"), errors.sku)} />
@@ -368,6 +380,9 @@ function VariantEditor({
           <>
             <button type="button" className="btn-ghost px-4 py-2 text-sm" onClick={onStock}>
               Ajuster le stock
+            </button>
+            <button type="button" className="btn-ghost px-4 py-2 text-sm" onClick={onDuplicate}>
+              Dupliquer
             </button>
             <button type="button" className="btn-ghost px-4 py-2 text-sm text-red-700" onClick={onArchive}>
               <Icon name="trash" className="h-4 w-4" /> Archiver

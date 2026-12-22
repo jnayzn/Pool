@@ -26,7 +26,7 @@ docker compose up -d --build
 Au premier démarrage, le backend :
 - attend PostgreSQL ;
 - applique les migrations ;
-- charge les données de démonstration (`seed_demo`) parce que `AQUA_DEMO_MODE=1`.
+- charge les données de démonstration (`seed_demo`) parce que `AQUA_DEMO_MODE=1`. Une seule fois : ce que vous supprimez ne revient pas. Pour vendre vos propres articles, voir `docs/AJOUT_PRODUIT.md`.
 
 | Compte démo | Mot de passe |
 |---|---|

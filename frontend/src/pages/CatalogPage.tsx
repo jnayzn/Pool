@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { Pagination } from "@/components/Pagination";
 import { ProductCard } from "@/components/ProductCard";
 import { Icon } from "@/components/ui/Icon";
 import { useApi } from "@/hooks/useApi";
@@ -15,8 +16,8 @@ const SORTS = [
 ] as const;
 
 const INTROS: Record<string, string> = {
-  lunettes: "Trois profils, à essayer à 360° avant de choisir.",
-  bonnets: "Silicone, dôme de compétition ou lycra, selon votre pratique.",
+  lunettes: "À essayer à 360° avant de choisir.",
+  bonnets: "Pour l'entraînement, le confort ou la compétition.",
   maillots: "Des coupes qui tiennent à l'entraînement.",
   palmes: "Pour travailler les jambes et la position.",
 };
@@ -49,6 +50,11 @@ export default function CatalogPage() {
     const next = cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value];
     set(key, next.join(","));
   };
+  const withoutPage = (() => {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    return next.toString();
+  })();
   const activeCount = ["q", "brand", "color", "size", "minPrice", "maxPrice", "inStock", "tryon"].filter((k) => params.get(k)).length;
   const reset = () => setParams(new URLSearchParams(), { preventScrollReset: true });
 
@@ -72,7 +78,7 @@ export default function CatalogPage() {
   );
 
   const section = "border-t border-line pt-5";
-  const filters = data && (
+  const filters = data && (data.count > 0 || activeCount > 0) && (
     <div className="space-y-5 text-[15px]">
       <fieldset>
         <legend className="mb-2.5 font-bold text-navy">Marque</legend>
@@ -160,10 +166,10 @@ export default function CatalogPage() {
 
       <div className="-mx-4 mt-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
         <ul className="flex gap-1" aria-label="Catégories">
-          <li><Link to={{ pathname: "/boutique", search: params.toString() }} className={`block ${tab(!category)}`}>Tout</Link></li>
-          {categories?.map((c) => (
+          <li><Link to={{ pathname: "/boutique", search: withoutPage }} className={`block ${tab(!category)}`}>Tout</Link></li>
+          {categories?.filter((c) => c.productCount || c.slug === category).map((c) => (
             <li key={c.slug}>
-              <Link to={{ pathname: `/boutique/${c.slug}`, search: params.toString() }} aria-current={c.slug === category ? "page" : undefined} className={`block ${tab(c.slug === category)}`}>{c.name}</Link>
+              <Link to={{ pathname: `/boutique/${c.slug}`, search: withoutPage }} aria-current={c.slug === category ? "page" : undefined} className={`block ${tab(c.slug === category)}`}>{c.name}</Link>
             </li>
           ))}
         </ul>
@@ -191,16 +197,29 @@ export default function CatalogPage() {
           {data &&
             (data.results.length === 0 ? (
               <div className="py-16 text-center" data-testid="empty-results">
-                <p className="title-2">Aucun article ne correspond</p>
-                <p className="mt-2 text-muted">Élargissez votre recherche ou retirez les filtres.</p>
-                <button className="btn-primary mt-6" onClick={reset}>Réinitialiser les filtres</button>
+                {activeCount > 0 ? (
+                  <>
+                    <p className="title-2">Aucun article ne correspond</p>
+                    <p className="mt-2 text-muted">Élargissez votre recherche ou retirez les filtres.</p>
+                    <button className="btn-primary mt-6" onClick={reset}>Réinitialiser les filtres</button>
+                  </>
+                ) : (
+                  <>
+                    <p className="title-2">Aucun article en vente pour le moment</p>
+                    <p className="mt-2 text-muted">{category ? "Ce rayon se remplit bientôt. D'autres articles vous attendent dans la boutique." : "Les premiers articles arrivent bientôt."}</p>
+                    {category && <Link to="/boutique" className="btn-primary mt-6">Voir toute la boutique</Link>}
+                  </>
+                )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 md:grid-cols-3">
-                {data.results.map((p) => (
-                  <ProductCard key={p.id} p={p} from={location.pathname + location.search} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 md:grid-cols-3">
+                  {data.results.map((p) => (
+                    <ProductCard key={p.id} p={p} from={location.pathname + location.search} />
+                  ))}
+                </div>
+                <Pagination page={data.page} pageCount={data.pageCount} search={params} />
+              </>
             ))}
           {!data && loading && (
             <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 md:grid-cols-3">

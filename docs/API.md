@@ -13,7 +13,7 @@ Erreurs : `{"code": "SNAKE_CASE", "message": "Texte en français", "details": {.
 |---|---|---|
 | GET | `/api/config` | `{demoMode, environment, aiSimulated, onlinePaymentSimulated, currency:"TND"}` |
 | GET | `/api/auth/csrf` | Dépose le cookie `csrftoken` |
-| GET | `/api/categories` | `[{id, slug, name, sort, productCount}]` |
+| GET | `/api/categories` | `[{id, slug, name, sort, productCount, image}]` (`image` : photo de l'article le plus récent) |
 | GET | `/api/brands` | `[{id, slug, name}]` |
 | GET | `/api/products` | Catalogue filtré (voir ci-dessous) |
 | GET | `/api/products/{slug}` | Fiche produit (produits `active` uniquement ; un admin voit aussi les brouillons) |
@@ -60,7 +60,7 @@ Réponse :
 {"productId","productSlug","productName","slot":"goggles","modelId","modelName",
  "version":{"id","version":3,"kind":"procedural"|"glb","fileUrl":null|"/api/models/versions/ID/file","settings":FittingSettings},
  "proceduralKey":"goggles:aero"|null,"placeholder":true,
- "variants":[{"image","id","sku","colorName","colorHex","priceMillimes","compareAtMillimes","available"}],
+ "variants":[{"image","imageHover","id","sku","colorName","colorHex","priceMillimes","compareAtMillimes","available"}],
  "thumbnail":"/images/produits/….webp"}
 ```
 `FittingSettings` (mètres, degrés) :
@@ -133,7 +133,8 @@ Livraison (statut) et encaissement (`paymentStatus`) sont distincts.
 | CRUD | `/api/admin/products` (+ `status` draft/active/archived, `tryOnReady`) |
 | CRUD | `/api/admin/products/{id}/variants` ; POST `/api/admin/variants/{id}/archive` |
 | POST | `/api/admin/variants/{id}/stock` `{delta, reason}` (mouvement `adjust`) |
-| POST/DELETE | `/api/admin/products/{id}/images` (multipart, PNG/JPEG/WebP ≤ 5 Mo, signature vérifiée) |
+| POST | `/api/admin/products/{id}/images` (multipart, PNG/JPEG/WebP ≤ 15 Mo, signature vérifiée ; redressée, réduite à 1600 px, convertie en WebP sans métadonnées, ajoutée en dernier) |
+| PATCH/DELETE | `/api/admin/products/{id}/images/{imageId}` (PATCH : `alt`, `variantId`, `position` ; 0 = photo principale ; renvoie la liste ordonnée) |
 | GET | `/api/admin/orders?status=&q=` ; GET `/api/admin/orders/{id}` |
 | POST | `/api/admin/orders/{id}/status` `{to, reason}` ; `/api/admin/orders/{id}/payment` `{status}` ; `/api/admin/orders/{id}/return-inspection` `{restock, reason}` |
 | GET | `/api/admin/customers` |

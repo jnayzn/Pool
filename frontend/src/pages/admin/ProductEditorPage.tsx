@@ -335,7 +335,7 @@ function ProductForm({
                 {...invalid(fid("slug"), errors.slug)}
               />
             </Field>
-            <Field label="Catégorie" htmlFor={fid("cat")} error={errors.categoryId} required>
+            <Field label="Catégorie" htmlFor={fid("cat")} error={errors.categoryId} required hint={<Link to="/admin/categories" className="link">Gérer les catégories</Link>}>
               <select id={fid("cat")} className="input" value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)} {...invalid(fid("cat"), errors.categoryId)}>
                 <option value="">— Choisir —</option>
                 {categories.map((c) => (
@@ -345,7 +345,7 @@ function ProductForm({
                 ))}
               </select>
             </Field>
-            <Field label="Marque" htmlFor={fid("brand")} error={errors.brandId} required>
+            <Field label="Marque" htmlFor={fid("brand")} error={errors.brandId} required hint={<Link to="/admin/marques" className="link">Ajouter une marque</Link>}>
               <select id={fid("brand")} className="input" value={form.brandId} onChange={(e) => set("brandId", e.target.value)} {...invalid(fid("brand"), errors.brandId)}>
                 <option value="">— Choisir —</option>
                 {brands.map((b) => (

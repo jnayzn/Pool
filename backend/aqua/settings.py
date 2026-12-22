@@ -145,7 +145,7 @@ AQUA_LOGIN_WINDOW_SECONDS = int(os.environ.get("AQUA_LOGIN_WINDOW_SECONDS", "900
 AQUA_TRUSTED_PROXY_COUNT = int(os.environ.get("AQUA_TRUSTED_PROXY_COUNT", "0"))
 AQUA_GLB_MAX_BYTES = int(os.environ.get("AQUA_GLB_MAX_BYTES", str(15 * 1024 * 1024)))
 AQUA_GLB_MAX_TRIANGLES = int(os.environ.get("AQUA_GLB_MAX_TRIANGLES", "300000"))
-AQUA_IMAGE_MAX_BYTES = int(os.environ.get("AQUA_IMAGE_MAX_BYTES", str(5 * 1024 * 1024)))
+AQUA_IMAGE_MAX_BYTES = int(os.environ.get("AQUA_IMAGE_MAX_BYTES", str(15 * 1024 * 1024)))
 AQUA_STOCK_ALERT_THRESHOLD = int(os.environ.get("AQUA_STOCK_ALERT_THRESHOLD", "3"))
 AQUA_AI_PROVIDER = os.environ.get("AQUA_AI_PROVIDER", "simulation").strip().lower()
 AQUA_AI_ALLOW_SPEND = env_bool(os.environ.get("AQUA_AI_ALLOW_SPEND"), default=False)

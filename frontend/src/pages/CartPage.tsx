@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Icon } from "@/components/ui/Icon";
 import { useQuote } from "@/hooks/useQuote";
 import { formatTnd } from "@/lib/money";
+import { NO_PHOTO } from "@/lib/tryon";
 import { MAX_QTY, useCart } from "@/store/cart";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
@@ -51,7 +52,7 @@ export default function CartPage() {
             const info = lineInfo(l.variantId);
             return (
               <li key={l.variantId} className="flex gap-4 py-5 sm:gap-6" data-testid={`line-${l.sku}`}>
-                <img src={l.image ?? "/images/produits/vide.svg"} alt="" className="photo h-28 w-28 shrink-0 rounded-[12px] sm:h-32 sm:w-32" />
+                <img src={l.image ?? NO_PHOTO} alt="" className="photo h-28 w-28 shrink-0 rounded-[12px] sm:h-32 sm:w-32" />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <Link to={`/produit/${l.productSlug}`} className="text-lg font-bold leading-snug text-navy hover:underline">{l.productName}</Link>
                   <span className="text-[15px] text-muted">{l.variantLabel}</span>

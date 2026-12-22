@@ -157,6 +157,8 @@ export interface TryOnVariant
   available: number;
   /** Photo de la variante, ou à défaut du produit. */
   image: string | null;
+  /** Seconde photo, en général l'article porté. */
+  imageHover: string | null;
 }
 
 /** Données publiques nécessaires à la cabine pour un équipement. */

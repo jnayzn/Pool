@@ -25,8 +25,12 @@ fi
 
 case "${AQUA_DEMO_MODE:-0}" in
     1|true|TRUE|yes|on)
-        echo "[aqua] Mode démonstration : chargement des données fictives."
+        echo "[aqua] Mode démonstration : données fictives, chargées une seule fois."
         python manage.py seed_demo
+        ;;
+    *)
+        # Au démarrage du serveur seulement : une commande de maintenance (retirer_demo…) doit toujours pouvoir passer.
+        if [ "$#" -eq 0 ]; then python manage.py init_boutique; fi
         ;;
 esac
 

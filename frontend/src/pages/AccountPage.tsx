@@ -7,6 +7,7 @@ import { useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
 import { ORDER_STATUS_LABELS, type GovernorateDto, type OrderPublic } from "@/lib/apiTypes";
 import { formatTnd } from "@/lib/money";
+import { NO_PHOTO } from "@/lib/tryon";
 import type { Address } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -125,7 +126,7 @@ function Favorites() {
     <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-4">
       {data.map((f) => (
         <li key={f.productId}>
-          <Link to={`/produit/${f.slug}`}><img src={f.image ?? ""} alt="" className="photo aspect-square w-full rounded-[14px]" /></Link>
+          <Link to={`/produit/${f.slug}`}><img src={f.image ?? NO_PHOTO} alt="" className="photo aspect-square w-full rounded-[14px]" /></Link>
           <div className="pt-3">
             <Link to={`/produit/${f.slug}`} className="font-bold text-navy">{f.name}</Link>
             <p>{formatTnd(f.priceFromMillimes)} {!f.available && <span className="font-bold text-[#a32222]">(épuisé)</span>}</p>

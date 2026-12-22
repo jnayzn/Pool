@@ -42,6 +42,15 @@ Légende : [x] fait et vérifié · [~] fait, vérification sur appareil réel �
 - [ ] Suppression de variante depuis l'interface (archivage seulement aujourd'hui).
 - [ ] Édition des clients depuis l'administration.
 
+### Vos propres produits
+- [x] Accueil, menu, boutique et pied de page construits d'après le catalogue réel : plus aucun article ni catégorie fixé dans le code.
+- [x] Pagination de la boutique (au-delà de 24 articles).
+- [x] Photos : plusieurs à la fois, redressées, réduites, sans métadonnées, ordonnées, liées à une couleur.
+- [x] Variantes : duplication pour les tailles. Liste des produits : archiver ou mettre en vente par lot.
+- [x] Démonstration chargée une seule fois ; retrait en un clic, ou `retirer_demo` avant un passage en production.
+- [x] Boutique neuve hors démonstration : gouvernorats sans tarif, catégories, modèles 3D livrés, aucun produit fictif.
+- [ ] Import par lot depuis un tableur (CSV) : non demandé, possible si le catalogue est long.
+
 ## Lot 5 — Infrastructure
 - [x] Docker Compose (PostgreSQL 17, Django/gunicorn, Nginx), migrations, données de démo.
 - [x] Mode démo isolé : refusé en production, bandeau visible.

@@ -63,6 +63,8 @@ export interface AdminProductRow {
   priceFromMillimes: Millimes | null;
   available: number;
   updatedAt: string;
+  /** Article fictif de la démonstration. */
+  demo: boolean;
 }
 
 export interface AdminVariant {

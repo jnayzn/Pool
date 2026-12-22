@@ -1,28 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { LivingWater } from "@/components/LivingWater";
 import { ProductCard } from "@/components/ProductCard";
 import { detectWebGL, isLowPowerDevice } from "@/components/tryon/TryOnViewer";
 import { Icon } from "@/components/ui/Icon";
 import { useApi } from "@/hooks/useApi";
-import type { ProductList } from "@/lib/apiTypes";
+import type { CategoryDto, ProductList } from "@/lib/apiTypes";
 import { formatTnd } from "@/lib/money";
-import type { TryOnCatalog } from "@/lib/types";
+import { isCompatible, NO_PHOTO } from "@/lib/tryon";
+import type { TryOnCatalog, TryOnItem, TryOnVariant } from "@/lib/types";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
-const ESSENTIALS = [
-  { slug: "lunettes", label: "Lunettes", img: "/images/produits/aq-gog-aero-tur.webp" },
-  { slug: "bonnets", label: "Bonnets", img: "/images/produits/aq-cap-hydr-noi.webp" },
-  { slug: "palmes", label: "Palmes", img: "/images/produits/palmes-courtes-training.webp" },
-  { slug: "maillots", label: "Maillots", img: "/images/produits/maillot-femme-une-piece.webp" },
-];
-
-/** Duos photographiés : les prix et la disponibilité viennent du catalogue. */
-const DUOS = [
+/** Ensembles de la démonstration dont la photo portée montre exactement les deux articles. */
+const DEMO_DUOS = [
   { goggles: "AQ-GOG-AERO-TUR", cap: "AQ-CAP-HYDR-MAR" },
   { goggles: "AQ-GOG-RACE-ORA", cap: "AQ-CAP-DOME-NOI" },
   { goggles: "LG-GOG-VISI-NOI", cap: "CR-CAP-LYCR-MAR" },
 ];
+
+const TILE_COLUMNS = ["", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4"];
 
 const SERVICES = [
   { icon: "truck", title: "Livraison à domicile en Tunisie", text: "Les frais de votre gouvernorat s'affichent avant de confirmer." },
@@ -43,7 +39,9 @@ function useWaterMotion() {
 
 export default function HomePage() {
   usePageTitle("");
-  const { data } = useApi<ProductList>("/api/products");
+  const { data } = useApi<ProductList>("/api/products?sort=nouveautes");
+  const { data: categories } = useApi<CategoryDto[]>("/api/categories");
+  const tiles = (categories ?? []).filter((c) => c.productCount && c.image).slice(0, 4);
   const motion = useWaterMotion();
 
   return (
@@ -73,29 +71,31 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="container-aqua pt-14 lg:pt-20">
-        <h2 className="title-2">Les essentiels du bassin</h2>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {ESSENTIALS.map((e) => (
-            <Link key={e.slug} to={`/boutique/${e.slug}`} className="group relative block overflow-hidden rounded-[18px] bg-photo">
-              <img src={e.img} alt="" loading="lazy" className="aspect-[4/5] h-full w-full object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-[1.04]" />
-              <span className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-photo via-photo/70 to-transparent p-3.5 pt-10 text-base font-bold text-navy sm:p-5 sm:text-xl">
-                {e.label}
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-white transition-colors group-hover:bg-navy group-hover:text-white sm:h-10 sm:w-10">
-                  <Icon name="chevron" className="h-4 w-4" />
+      {tiles.length > 0 && (
+        <section className="container-aqua pt-14 lg:pt-20">
+          <h2 className="title-2">Les essentiels du bassin</h2>
+          <div className={`mt-6 grid gap-3 sm:gap-5 ${tiles.length === 1 ? "" : "grid-cols-2"} ${TILE_COLUMNS[tiles.length - 1]}`}>
+            {tiles.map((c) => (
+              <Link key={c.slug} to={`/boutique/${c.slug}`} className="group relative block overflow-hidden rounded-[18px] bg-photo">
+                <img src={c.image!} alt="" loading="lazy" className="aspect-[4/5] h-full max-h-[420px] w-full object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-[1.04]" />
+                <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-photo via-photo/70 to-transparent p-3.5 pt-10 text-base font-bold text-navy sm:p-5 sm:text-xl">
+                  {c.name}
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white transition-colors group-hover:bg-navy group-hover:text-white sm:h-10 sm:w-10">
+                    <Icon name="chevron" className="h-4 w-4" />
+                  </span>
                 </span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Duos />
 
       {data && data.results.length > 0 && (
         <section className="container-aqua pt-16 lg:pt-24">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="title-2">Dans la boutique</h2>
+            <h2 className="title-2">Derniers arrivages</h2>
             <Link to="/boutique" className="link shrink-0">Tout voir</Link>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4">
@@ -123,23 +123,44 @@ export default function HomePage() {
   );
 }
 
-/** Trois ensembles portés : on choisit, la photo change, et la cabine s'ouvre sur le même ensemble. */
-function Duos() {
-  const { data } = useApi<TryOnCatalog>("/api/tryon/catalog");
-  const [index, setIndex] = useState(0);
-  if (!data) return null;
-  const find = (items: TryOnCatalog["goggles"], sku: string) => {
+type Found = { item: TryOnItem; variant: TryOnVariant };
+interface Duo { g: Found; c: Found; photo: string; demo: boolean }
+
+/** Trois ensembles au plus : d'abord ceux du commerçant, puis ceux de la démonstration s'ils sont encore en vente. */
+function buildDuos(catalog: TryOnCatalog): Duo[] {
+  const bySku = (items: TryOnItem[], sku: string): Found | null => {
     for (const item of items) {
       const variant = item.variants.find((v) => v.sku === sku);
       if (variant) return { item, variant };
     }
     return null;
   };
-  const duos = DUOS.flatMap((d) => {
-    const g = find(data.goggles, d.goggles);
-    const c = find(data.caps, d.cap);
-    return g && c ? [{ g, c, photo: `/images/produits/${d.goggles.toLowerCase()}-porte.webp`, total: g.variant.priceMillimes + c.variant.priceMillimes }] : [];
+  const isDemo = (item: TryOnItem) => DEMO_DUOS.some((d) => item.variants.some((v) => v.sku === d.goggles || v.sku === d.cap));
+  const first = (item: TryOnItem): Found => ({ item, variant: item.variants.find((v) => v.available > 0) ?? item.variants[0] });
+  const caps = [...catalog.caps].sort((a, b) => Number(isDemo(a)) - Number(isDemo(b)));
+  const own = catalog.goggles
+    .filter((g) => !isDemo(g))
+    .reverse()
+    .flatMap((item, i): Duo[] => {
+      const g = first(item);
+      const fits = caps.filter((c) => isCompatible(catalog, item, c));
+      const photo = g.variant.imageHover ?? g.variant.image;
+      return fits.length && photo ? [{ g, c: first(fits[i % fits.length]), photo, demo: false }] : [];
+    });
+  const demo = DEMO_DUOS.flatMap((d): Duo[] => {
+    const g = bySku(catalog.goggles, d.goggles);
+    const c = bySku(catalog.caps, d.cap);
+    const photo = g?.variant.imageHover ?? g?.variant.image;
+    return g && c && photo ? [{ g, c, photo, demo: true }] : [];
   });
+  return [...own, ...demo].slice(0, 3);
+}
+
+/** On choisit un ensemble, la photo change, et la cabine s'ouvre sur le même ensemble. */
+function Duos() {
+  const { data } = useApi<TryOnCatalog>("/api/tryon/catalog");
+  const [index, setIndex] = useState(0);
+  const duos = useMemo(() => (data ? buildDuos(data) : []), [data]);
   if (duos.length === 0) return null;
   const current = duos[Math.min(index, duos.length - 1)];
 
@@ -149,9 +170,9 @@ function Duos() {
         <div className="relative aspect-square overflow-hidden rounded-[18px] bg-photo">
           {duos.map((d) => (
             <img
-              key={d.photo}
+              key={d.g.variant.id}
               src={d.photo}
-              alt={d === current ? `Nageur portant les lunettes ${d.g.item.productName} et le bonnet ${d.c.item.productName}` : ""}
+              alt={d !== current ? "" : d.demo ? `Nageur portant les lunettes ${d.g.item.productName} et le bonnet ${d.c.item.productName}` : `Lunettes ${d.g.item.productName}`}
               loading="lazy"
               className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${d === current ? "opacity-100" : "opacity-0"}`}
             />
@@ -162,24 +183,25 @@ function Duos() {
           <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-muted">
             Choisissez des lunettes et un bonnet, tournez autour du nageur, changez les couleurs. Votre sélection part au panier en une fois.
           </p>
-          <div className="mt-7 divide-y divide-line border-y border-line" role="radiogroup" aria-label="Ensembles photographiés">
+          <div className="mt-7 divide-y divide-line border-y border-line" role="radiogroup" aria-label="Ensembles proposés">
             {duos.map((d, i) => {
               const on = d === current;
               return (
-                <button key={d.photo} type="button" role="radio" aria-checked={on} onClick={() => setIndex(i)} className="flex w-full items-center gap-4 py-3.5 text-left">
+                <button key={d.g.variant.id} type="button" role="radio" aria-checked={on} onClick={() => setIndex(i)} className="flex w-full items-center gap-3 py-3.5 text-left sm:gap-4">
                   <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-navy bg-navy text-white" : "border-[#b9cad6]"}`}>
                     {on && <Icon name="check" className="h-3.5 w-3.5" />}
                   </span>
                   <span className="flex shrink-0 gap-1.5">
                     {[d.g, d.c].map((x) => (
-                      <img key={x.variant.sku} src={x.variant.image ?? ""} alt="" loading="lazy" className="h-14 w-14 rounded-[10px] object-cover" />
+                      <img key={x.variant.sku} src={x.variant.image ?? NO_PHOTO} alt="" loading="lazy" className="h-12 w-12 rounded-[10px] object-cover sm:h-14 sm:w-14" />
                     ))}
                   </span>
                   <span className="min-w-0 flex-1 font-bold leading-snug text-navy">
                     {d.g.item.productName}
-                    <span className="block font-normal text-muted">avec bonnet {d.c.item.productName}</span>
+                    <span className="block font-normal text-muted">avec {/^bonnet\b/i.test(d.c.item.productName) ? "" : "bonnet "}{d.c.item.productName}</span>
+                    <span className="mt-0.5 block sm:hidden">{formatTnd(d.g.variant.priceMillimes + d.c.variant.priceMillimes)}</span>
                   </span>
-                  <span className="font-bold text-navy">{formatTnd(d.total)}</span>
+                  <span className="hidden shrink-0 font-bold text-navy sm:block">{formatTnd(d.g.variant.priceMillimes + d.c.variant.priceMillimes)}</span>
                 </button>
               );
             })}

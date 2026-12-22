@@ -1,7 +1,7 @@
 import math
 import unicodedata
 
-from django.db.models import Count, Exists, OuterRef, Prefetch
+from django.db.models import Exists, OuterRef, Prefetch
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -132,11 +132,14 @@ def _int_param(request, name):
 
 class CategoryListView(APIView):
     def get(self, request):
-        has_active_variant = Variant.objects.filter(product=OuterRef("pk"), archived_at__isnull=True)
-        visible = Product.objects.filter(status=Product.STATUS_ACTIVE).filter(Exists(has_active_variant))
-        counts = dict(visible.values_list("category_id").annotate(n=Count("pk")))
+        counts, covers = {}, {}
+        for p in public_products().order_by("-created_at", "-pk"):
+            counts[p.category_id] = counts.get(p.category_id, 0) + 1
+            photo = next((i.url for i in p.images.all()), None)
+            if photo:
+                covers.setdefault(p.category_id, photo)  # photo de l'article le plus récent
         return Response([
-            {"id": c.pk, "slug": c.slug, "name": c.name, "sort": c.sort, "productCount": counts.get(c.pk, 0)}
+            {"id": c.pk, "slug": c.slug, "name": c.name, "sort": c.sort, "productCount": counts.get(c.pk, 0), "image": covers.get(c.pk)}
             for c in Category.objects.all()
         ])
 
@@ -208,6 +211,8 @@ class ProductListView(APIView):
             page = max(1, int(qp.get("page", "1")))
         except ValueError:
             page = 1
+        page_count = max(1, math.ceil(count / PAGE_SIZE))
+        page = min(page, page_count)  # ancienne adresse après retrait d'articles : dernière page plutôt que page vide
         start = (page - 1) * PAGE_SIZE
         results = []
         for c in cards[start:start + PAGE_SIZE]:
@@ -216,7 +221,7 @@ class ProductListView(APIView):
             "count": count,
             "page": page,
             "pageSize": PAGE_SIZE,
-            "pageCount": max(1, math.ceil(count / PAGE_SIZE)),
+            "pageCount": page_count,
             "results": results,
             "facets": {
                 "brands": [{"slug": s, "name": n, "count": k} for (s, n), k in sorted(brand_counts.items(), key=lambda x: x[0][1])],

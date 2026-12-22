@@ -7,7 +7,10 @@ import { Icon } from "@/components/ui/Icon";
 import { PRODUCT_STATUS_LABELS, SLOT_LABELS, type AdminProductRow } from "@/components/admin/adminTypes";
 import { ProductStatusBadge } from "@/components/admin/badges";
 import { formatDateTime } from "@/components/admin/format";
-import { Badge, DataTable, EmptyState, ErrorBox, PageHeader, SearchInput, TableSkeleton, useDebounced } from "@/components/admin/ui";
+import { errorMessage } from "@/components/admin/format";
+import { useToast } from "@/components/ui/Toast";
+import { api } from "@/lib/api";
+import { Badge, DataTable, EmptyState, ErrorBox, PageHeader, SearchInput, TableSkeleton, useConfirm, useDebounced } from "@/components/admin/ui";
 
 export default function ProductsPage() {
   const [q, setQ] = useState("");
@@ -20,8 +23,54 @@ export default function ProductsPage() {
   const qs = params.toString();
   const { data, error, loading, reload } = useApi<AdminProductRow[]>(`/api/admin/products${qs ? `?${qs}` : ""}`);
 
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const toast = useToast((s) => s.show);
+  const { confirm, element: confirmDialog } = useConfirm();
+  const rows = (data ?? []).filter((p) => selected.has(p.id));
+  const demos = (data ?? []).filter((p) => p.demo && p.status !== "archived");
+  const toggle = (id: number) =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  async function setStatusOfSelection(next: ProductStatus) {
+    const n = rows.length;
+    const archive = next === "archived";
+    const ok = await confirm({
+      title: `${archive ? "Archiver" : "Mettre en vente"} ${n} article${n > 1 ? "s" : ""} ?`,
+      message: archive
+        ? "Ils disparaissent de la boutique et de la cabine. Les commandes passées restent intactes et vous pourrez les remettre en vente."
+        : "Ils deviennent visibles dans la boutique avec leurs variantes actives.",
+      confirmLabel: archive ? "Archiver" : "Mettre en vente",
+      danger: archive,
+    });
+    if (ok === null) return;
+    setBusy(true);
+    const failed: string[] = [];
+    for (const p of rows) {
+      if (!archive && p.variantCount === 0) {
+        failed.push(`${p.name} : aucune variante`);
+        continue;
+      }
+      try {
+        await api(`/api/admin/products/${p.id}`, { method: "PATCH", json: { status: next } });
+      } catch (e) {
+        failed.push(`${p.name} : ${errorMessage(e)}`);
+      }
+    }
+    setBusy(false);
+    setSelected(new Set());
+    if (failed.length) toast(`${n - failed.length} sur ${n} modifiés. ${failed.join(" ; ")}`, { tone: "error" });
+    else toast(archive ? `${n} article${n > 1 ? "s archivés" : " archivé"}.` : `${n} article${n > 1 ? "s" : ""} en vente.`);
+    reload();
+  }
+
   return (
     <>
+      {confirmDialog}
       <PageHeader
         title="Produits"
         description="« En vente » (statut actif) et « Prêt pour la cabine » (essayage 3D) sont deux réglages indépendants."
@@ -49,6 +98,21 @@ export default function ProductsPage() {
       </div>
 
       {error && <ErrorBox message={error.message} onRetry={reload} />}
+      {rows.length > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-[12px] bg-navy px-4 py-3 text-white" role="region" aria-label="Actions sur la sélection">
+          <p className="mr-auto font-bold">{rows.length} article{rows.length > 1 ? "s" : ""} sélectionné{rows.length > 1 ? "s" : ""}</p>
+          <button type="button" className="btn-ghost !min-h-10 !px-4" disabled={busy} onClick={() => setStatusOfSelection("active")}>Mettre en vente</button>
+          <button type="button" className="btn-ghost !min-h-10 !px-4" disabled={busy} onClick={() => setStatusOfSelection("archived")}>Archiver</button>
+          <button type="button" className="px-2 font-semibold underline underline-offset-4" onClick={() => setSelected(new Set())}>Annuler</button>
+        </div>
+      ) : (
+        demos.length > 0 && (
+          <p className="mb-4 rounded-[12px] bg-ice px-4 py-3 text-[15px] text-navy">
+            {demos.length} article{demos.length > 1 ? "s" : ""} de démonstration {demos.length > 1 ? "sont" : "est"} en vente. Quand vos produits sont prêts,{" "}
+            <button type="button" className="link" onClick={() => setSelected(new Set(demos.map((p) => p.id)))}>sélectionnez-les pour les retirer</button>.
+          </p>
+        )
+      )}
       {loading && !data && <TableSkeleton cols={6} />}
       {data && data.length === 0 && (
         <EmptyState title="Aucun produit">
@@ -60,6 +124,9 @@ export default function ProductsPage() {
           <DataTable caption="Liste des produits">
             <thead>
               <tr>
+                <th className="w-10">
+                  <input type="checkbox" aria-label="Tout sélectionner" checked={rows.length === data.length} onChange={(e) => setSelected(new Set(e.target.checked ? data.map((p) => p.id) : []))} />
+                </th>
                 <th>Produit</th>
                 <th>Catégorie / marque</th>
                 <th>En vente</th>
@@ -73,6 +140,9 @@ export default function ProductsPage() {
               {data.map((p) => (
                 <tr key={p.id} className="hover:bg-ice/50">
                   <td>
+                    <input type="checkbox" aria-label={`Sélectionner ${p.name}`} checked={selected.has(p.id)} onChange={() => toggle(p.id)} />
+                  </td>
+                  <td>
                     <div className="flex items-center gap-3">
                       {p.image ? <img src={p.image} alt="" loading="lazy" className="photo h-12 w-12 shrink-0 rounded-[8px]" /> : <span className="h-12 w-12 shrink-0 rounded-[8px] bg-photo" />}
                       <div>
@@ -80,6 +150,7 @@ export default function ProductsPage() {
                           {p.name}
                         </Link>
                         <span className="block text-xs text-muted">
+                          {p.demo && "Démonstration, "}
                           {p.variantCount} variante(s){p.archivedVariantCount > 0 && `, ${p.archivedVariantCount} archivée(s)`}
                         </span>
                       </div>
