@@ -28,6 +28,7 @@ const PATHS: Record<string, string> = {
   redo: "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",
   box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
+  cash: "M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9.500v5M18 9.500v5",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   tag: "M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01",
   users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.7",

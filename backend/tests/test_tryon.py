@@ -1,11 +1,13 @@
 import base64
 import struct
+from pathlib import Path
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
 from tryon.glb import build_glb, validate_glb
+from catalog.models import ProductImage
 from tryon.models import ModelVersion
 
 from .factories import make_catalog, make_users
@@ -48,6 +50,35 @@ class GlbValidatorTests(SimpleTestCase):
         self.assertEqual(report.stats["primitives"], 1)
         self.assertEqual(report.stats["materials"], 1)
         self.assertTrue(report.stats["hasBinChunk"])
+
+    def test_meshopt_accepted(self):
+        gltf, positions = minimal_gltf()
+        ext = "EXT_meshopt_compression"
+        gltf["extensionsRequired"] = [ext, "KHR_mesh_quantization"]
+        gltf["buffers"].append({"byteLength": 4096, "extensions": {ext: {"fallback": True}}})
+        report = validate_glb(build_glb(gltf, positions))
+        self.assertTrue(report.ok, report.errors)
+        self.assertEqual(report.warnings, [])
+        # Une taille décompressée démesurée est refusée, un second buffer ordinaire aussi
+        gltf["buffers"][1]["byteLength"] = 10**10
+        self.assertFalse(validate_glb(build_glb(gltf, positions)).ok)
+        gltf["buffers"][1] = {"byteLength": 36}
+        self.assertFalse(validate_glb(build_glb(gltf, positions)).ok)
+
+    def test_site_model_accepted(self):
+        path = Path(__file__).resolve().parents[2] / "frontend/public/models/aqua/goggles-racer.glb"
+        if not path.exists():
+            self.skipTest("frontend absent (image Docker du backend)")
+        report = validate_glb(path.read_bytes())
+        self.assertTrue(report.ok, report.errors)
+        self.assertGreater(report.stats["triangles"], 1000)
+
+    def test_unsupported_compression_refused(self):
+        gltf, positions = minimal_gltf()
+        gltf["extensionsRequired"] = ["KHR_draco_mesh_compression"]
+        report = validate_glb(build_glb(gltf, positions))
+        self.assertFalse(report.ok)
+        self.assertIn("Draco", report.errors[0])
 
     def test_bad_magic(self):
         data = bytearray(minimal_glb())
@@ -225,7 +256,11 @@ class ModelVersionApiTests(TestCase):
         item = d["goggles"][0]
         self.assertTrue(item["placeholder"])
         self.assertEqual(item["proceduralKey"], "goggles:aero")
-        self.assertEqual(item["thumbnail"], "/demo/aq-gog-aero-tur.svg")
+        self.assertIsNone(item["thumbnail"])  # aucune photo dans ce jeu d'essai
+        ProductImage.objects.create(product=self.c["gv"].product, variant=self.c["gv"], external_url="/images/produits/x.webp")
+        item = APIClient().get("/api/tryon/catalog").json()["goggles"][0]
+        self.assertEqual(item["variants"][0]["image"], "/images/produits/x.webp")
+        self.assertEqual(item["thumbnail"], "/images/produits/x.webp")
         self.assertEqual(item["variants"][0]["available"], 10)
         self.assertEqual(d["compatibility"][0]["status"], "validated")
 

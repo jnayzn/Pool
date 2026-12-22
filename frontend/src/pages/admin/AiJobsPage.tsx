@@ -40,7 +40,7 @@ function SimulationBanner() {
       <div>
         <p className="text-base font-extrabold">Mode simulation : aucun prestataire contacté, aucune dépense</p>
         <p className="mt-1 text-sm">
-          Les photos sont contrôlées puis conservées localement. Le « résultat » est un modèle procédural temporaire réutilisé : ce n'est pas une
+          Les photos sont contrôlées puis conservées localement. Le « résultat » est un modèle déjà livré avec le site, réutilisé : ce n'est pas une
           reconstruction 3D réelle de votre produit. Il doit être positionné dans le Studio puis validé par un humain.
         </p>
       </div>
@@ -61,7 +61,7 @@ export default function AiJobsPage() {
     const next = new URLSearchParams(params);
     if (id === null) next.delete("tache");
     else next.set("tache", String(id));
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, preventScrollReset: true });
   };
 
   return (
@@ -435,7 +435,7 @@ function JobDetail({ jobId, modelName, onChanged, onClose }: { jobId: string; mo
     const ok = await confirm({
       title: "Lancer la génération ?",
       message: sim
-        ? "Mode simulation : aucun prestataire n'est contacté et rien n'est facturé. Le résultat sera un modèle procédural temporaire, pas une reconstruction réelle."
+        ? "Mode simulation : aucun prestataire n'est contacté et rien n'est facturé. Le résultat sera un modèle déjà livré avec le site, pas une reconstruction de vos photos."
         : "Un prestataire réel va être sollicité : cette génération peut être facturée.",
       confirmLabel: "Lancer la génération",
     });

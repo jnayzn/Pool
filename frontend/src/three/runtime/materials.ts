@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { FittingSettings, MaterialSetting } from "@/lib/types";
 
-/** Matériau physique adapté à chaque emplacement (verres réfléchissants, silicone, peau…). */
+/** Matériau physique adapté à chaque emplacement (verres réfléchissants, silicone, lycra…). */
 export function makeSlotMaterial(slot: string, source?: THREE.Material): THREE.MeshPhysicalMaterial {
   const src = source as THREE.MeshStandardMaterial | undefined;
   const m = new THREE.MeshPhysicalMaterial({
@@ -17,28 +17,30 @@ export function makeSlotMaterial(slot: string, source?: THREE.Material): THREE.M
     opacity: src?.opacity ?? 1,
     side: src?.side ?? THREE.FrontSide,
   });
+  if (src?.normalScale) m.normalScale.copy(src.normalScale);
   switch (slot) {
     case "lens":
       m.clearcoat = 1;
       m.clearcoatRoughness = 0.02;
-      m.transparent = true;
-      m.depthWrite = false;
       m.side = THREE.DoubleSide;
-      m.iridescence = 0.35;
-      m.iridescenceIOR = 1.6;
       break;
     case "frame":
-    case "shell":
-      m.clearcoat = 0.6;
-      m.clearcoatRoughness = 0.25;
-      m.sheen = 0.15;
+      m.clearcoat = 0.5;
+      m.clearcoatRoughness = 0.12;
       break;
-    case "strap":
-      m.sheen = 0.25;
-      m.sheenRoughness = 0.6;
+    case "clip":
+      m.clearcoat = 0.35;
+      m.clearcoatRoughness = 0.2;
       break;
     case "inner":
       m.side = THREE.BackSide;
+      break;
+    case "logo":
+      m.transparent = true;
+      m.depthWrite = false;
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = -2;
+      m.roughness = 0.5;
       break;
     default:
       break;
@@ -54,11 +56,29 @@ export function applyMaterialSetting(m: THREE.MeshPhysicalMaterial, s: MaterialS
   if (typeof s.metalness === "number") m.metalness = s.metalness;
   if (typeof s.opacity === "number") {
     m.opacity = s.opacity;
-    m.transparent = s.opacity < 1 || m.name === "lens";
+    m.transparent = s.opacity < 1 || m.name === "logo";
+    m.depthWrite = !m.transparent;
   }
   if (typeof s.envMapIntensity === "number") m.envMapIntensity = s.envMapIntensity;
+  if (m.name === "lens" && isMirror(s)) {
+    // Traitement miroir : reflets irisés comme une couche métallique mince
+    m.iridescence = 0.9;
+    m.iridescenceIOR = 1.7;
+    m.iridescenceThicknessRange = [260, 260];
+  }
+  // Lycra et tissus mats : léger voile de lumière rasante
+  if (m.name === "shell") {
+    const matte = m.roughness > 0.6;
+    m.sheen = matte ? 0.6 : 0;
+    m.sheenRoughness = 0.45;
+    m.sheenColor.copy(m.color).lerp(new THREE.Color("#ffffff"), 0.35);
+    m.clearcoat = matte ? 0 : 0.2;
+    m.clearcoatRoughness = 0.18;
+  }
   m.needsUpdate = true;
 }
+
+const isMirror = (s: MaterialSetting | undefined) => (s?.metalness ?? 0) >= 0.95;
 
 /** Emplacements qui suivent la couleur de la variante quand tintSlot = frame. */
 const TINT_FOLLOWERS: Record<string, string[]> = {
@@ -66,75 +86,44 @@ const TINT_FOLLOWERS: Record<string, string[]> = {
   shell: ["shell"],
 };
 
+const luminance = (hex: string) => {
+  const c = new THREE.Color(hex);
+  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+};
+
 export function tintFor(slot: string, settings: FittingSettings, variantHex: string | null): string | null {
-  if (!variantHex || !settings.tintSlot) return null;
+  if (!variantHex) return null;
+  // Marquage lisible : bleu marine sur bonnet clair, blanc sur bonnet foncé
+  if (slot === "logo" && settings.tintSlot === "shell") return luminance(variantHex) > 0.4 ? "#071B41" : "#ffffff";
+  if (!settings.tintSlot) return null;
+  // Verres miroir : la couleur du traitement suit la variante
+  if (slot === "lens" && settings.tintSlot === "frame" && isMirror(settings.materials.lens)) return variantHex;
   const followers = TINT_FOLLOWERS[settings.tintSlot] ?? [settings.tintSlot];
   // Une couleur explicite sur la sangle l'emporte sur la teinte de la variante
   if (slot === "strap" && settings.materials.strap?.color) return null;
   return followers.includes(slot) ? variantHex : null;
 }
 
-let logoTexture: THREE.CanvasTexture | null = null;
-/** Texture « AQUA » (logo de travail) dessinée à la volée. */
-export function getLogoTexture(): THREE.Texture | null {
-  if (typeof document === "undefined") return null;
-  if (logoTexture) return logoTexture;
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 192;
-  const ctx = c.getContext("2d")!;
-  ctx.clearRect(0, 0, c.width, c.height);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "italic 800 120px 'Manrope Variable', Manrope, system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("AQUA", 256, 80);
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 12;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(110, 160);
-  ctx.bezierCurveTo(190, 130, 260, 190, 400, 150);
-  ctx.stroke();
-  logoTexture = new THREE.CanvasTexture(c);
-  logoTexture.colorSpace = THREE.SRGBColorSpace;
-  logoTexture.anisotropy = 4;
-  return logoTexture;
+const textures = new Map<string, THREE.Texture>();
+/** Texture partagée (eau, caustiques, bassin), chargée une seule fois. */
+export function sharedTexture(url: string, opts: { srgb?: boolean; repeat?: boolean; equirect?: boolean } = {}): THREE.Texture {
+  let t = textures.get(url);
+  if (!t) {
+    t = new THREE.TextureLoader().load(url);
+    t.colorSpace = opts.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    if (opts.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (opts.equirect) {
+      t.wrapS = THREE.RepeatWrapping;
+      t.minFilter = THREE.LinearFilter; // évite la couture des mipmaps au méridien
+      t.generateMipmaps = false;
+    } else {
+      t.anisotropy = 4;
+    }
+    textures.set(url, t);
+  }
+  return t;
 }
 
-let poreNormal: THREE.DataTexture | null = null;
-/** Carte de normales procédurale : grain de peau (pores) répété sur le visage. */
-export function getSkinPoreNormal(): THREE.DataTexture {
-  if (poreNormal) return poreNormal;
-  const size = 256;
-  const data = new Uint8Array(size * size * 4);
-  let s = 12345;
-  const rnd = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-  const h = new Float32Array(size * size);
-  for (let i = 0; i < h.length; i++) h[i] = rnd();
-  // Flou léger pour des pores doux
-  const hb = new Float32Array(size * size);
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) {
-      let acc = 0;
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) acc += h[((y + dy + size) % size) * size + ((x + dx + size) % size)];
-      hb[y * size + x] = acc / 9;
-    }
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) {
-      const dx = hb[y * size + ((x + 1) % size)] - hb[y * size + ((x - 1 + size) % size)];
-      const dy = hb[((y + 1) % size) * size + x] - hb[((y - 1 + size) % size) * size + x];
-      const n = new THREE.Vector3(-dx * 2, -dy * 2, 1).normalize();
-      const i = (y * size + x) * 4;
-      data[i] = (n.x * 0.5 + 0.5) * 255;
-      data[i + 1] = (n.y * 0.5 + 0.5) * 255;
-      data[i + 2] = (n.z * 0.5 + 0.5) * 255;
-      data[i + 3] = 255;
-    }
-  poreNormal = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-  poreNormal.wrapS = poreNormal.wrapT = THREE.RepeatWrapping;
-  poreNormal.repeat.set(40, 28);
-  poreNormal.needsUpdate = true;
-  return poreNormal;
-}
+export const POOL_URL = "/models/aqua/bassin.webp";
+export const CAUSTICS_URL = "/models/aqua/caustiques.webp";
+export const WAVES_URL = "/models/aqua/eau-normale.webp";

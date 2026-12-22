@@ -21,10 +21,10 @@ test("R06 — import invalide refusé, GLB valide importé, ajusté, enregistré
   await page.getByRole("button", { name: /Importer/ }).click();
   await expect(page.getByTestId("upload-report")).toContainText("refusé");
 
-  // 2. GLB valide (le modèle temporaire lui-même, fichier autonome)
-  writeFileSync("test-results/racer.glb", readFileSync("public/models/placeholders/goggles-racer.glb"));
+  // 2. GLB valide (le modèle du site, compressé, fichier autonome)
+  writeFileSync("test-results/racer.glb", readFileSync("public/models/aqua/goggles-racer.glb"));
   await page.setInputFiles("[data-testid=glb-file]", "test-results/racer.glb");
-  await page.fill("textarea[name=license]", "Recette R06 — fichier temporaire AQUA");
+  await page.fill("textarea[name=license]", "Recette R06 : modèle AQUA");
   await page.getByRole("button", { name: /Importer/ }).click();
   await expect(page.getByTestId("upload-report")).toContainText("accepté");
 
@@ -46,9 +46,9 @@ test("R06 — import invalide refusé, GLB valide importé, ajusté, enregistré
   expect(file.status()).toBe(200);
   await page.goto("/cabine");
   await page.getByTestId("pick-lunettes-racer-miroir").click();
-  await waitEquipment(page, item.version.fileUrl, "/models/placeholders/cap-hydro.glb");
+  await waitEquipment(page, item.version.fileUrl, "/models/aqua/cap-hydro.glb");
 
-  // 5. Restaurer la version procédurale précédente : ses réglages reviennent
+  // 5. Restaurer la version précédente livrée avec le site : ses réglages reviennent
   const detail = await (await page.request.get(`/api/admin/models/${racer.id}`)).json();
   const previous = detail.versions.find((v: { status: string; kind: string }) => v.status === "archived" && v.kind === "procedural");
   await page.goto(`/admin/studio/${racer.id}`);

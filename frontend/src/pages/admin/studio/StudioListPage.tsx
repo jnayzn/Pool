@@ -56,8 +56,8 @@ export default function StudioListPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-navy">AQUA 3D Studio</h1>
-        <p className="text-sm text-muted">Importez un GLB, positionnez-le sur le nageur de référence, enregistrez, publiez ou restaurez une version — sans modifier le code.</p>
+        <h1 className="title-2">AQUA 3D Studio</h1>
+        <p className="mt-1 text-[15px] text-muted">Importez un GLB, positionnez-le sur le nageur de référence, enregistrez, publiez ou restaurez une version, sans modifier le code.</p>
       </div>
       {error && <p className="rounded-xl bg-red-50 p-3 text-red-800">{error.message}</p>}
       <div className="card overflow-x-auto">
@@ -70,7 +70,7 @@ export default function StudioListPage() {
               <tr key={m.id} className="border-t border-navy/5">
                 <td className="p-3 font-semibold text-navy">{m.name}</td>
                 <td className="p-3">{SLOT_LABEL[m.slot]}</td>
-                <td className="p-3">{m.publishedVersion?.kind === "glb" ? "GLB" : "Temporaire (procédural)"}</td>
+                <td className="p-3">{m.publishedVersion?.kind === "glb" ? "GLB" : "Livré avec le site"}</td>
                 <td className="p-3">{m.publishedVersion ? `v${m.publishedVersion.version}` : <span className="text-amber-700">aucune</span>}</td>
                 <td className="p-3">{m.versionCount}</td>
                 <td className="p-3">{m.variantCount}</td>

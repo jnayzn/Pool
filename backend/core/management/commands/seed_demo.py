@@ -1,7 +1,9 @@
 """Charge le catalogue de démonstration (seed/demo_catalog.json).
 
 Idempotent : ne crée que ce qui manque, ne réécrit jamais les données existantes (stock,
-prix, tarifs modifiés par un administrateur sont conservés). Refuse de s'exécuter hors mode démo.
+prix, tarifs modifiés par un administrateur sont conservés). Seule exception : les anciens visuels
+provisoires (illustrations /demo/*.svg, modèles 3D « temporaires ») sont remplacés par les visuels actuels.
+Refuse de s'exécuter hors mode démo.
 """
 import json
 from pathlib import Path
@@ -20,6 +22,8 @@ from tryon.models import Compatibility, Model3D, Swimmer
 from tryon.services import create_procedural_version
 
 DEFAULT_FILE = Path(settings.BASE_DIR) / "seed" / "demo_catalog.json"
+PLACEHOLDER_NOTE = "Placeholder procédural de démonstration"  # versions 3D provisoires des premières bases de démo
+MODEL_NOTE = "Modèle AQUA livré avec le site (atelier assets3d)."
 DEV_ADMIN_PASSWORD = "aqua-admin-demo"
 DEV_CUSTOMER_PASSWORD = "aqua-client-demo"
 
@@ -39,6 +43,23 @@ class Command(BaseCommand):
             counts = self._seed(data, opts["reset_passwords"])
         self.stdout.write(self.style.SUCCESS("Données de démonstration prêtes : " + ", ".join(f"{k}={v}" for k, v in counts.items())))
 
+    @staticmethod
+    def _images(product, p, model):
+        """Visuels du produit ; ne touche jamais aux photos ajoutées depuis l'administration."""
+        product.images.filter(external_url__startswith="/demo/").delete()
+        if product.images.exists():
+            return
+        base = "/images/produits"
+        if not model:
+            ProductImage.objects.create(product=product, external_url=f"{base}/{p['slug']}.webp", alt=p["name"], sort=0)
+            return
+        for index, v in enumerate(p["variants"]):
+            variant = Variant.objects.get(sku=v["sku"])
+            for offset, suffix, legend in ((0, "", ""), (1, "-porte", ", porté par un nageur")):
+                ProductImage.objects.create(product=product, variant=variant, sort=index * 2 + offset,
+                                            external_url=f"{base}/{v['sku'].lower()}{suffix}.webp",
+                                            alt=f"{p['name']} {v['colorName'].lower()}{legend}")
+
     def _seed(self, data, reset_passwords):
         created = {"categories": 0, "brands": 0, "models": 0, "products": 0, "variants": 0, "governorates": 0}
         swimmer = data.get("swimmer", {"id": "nageur-reference", "name": "Nageur de référence"})
@@ -57,13 +78,18 @@ class Command(BaseCommand):
                 procedural_key=m["key"], defaults={"name": m["name"], "slot": m["slot"], "kind": "procedural"}
             )
             created["models"] += new
-            if not model.versions.exists():
+            published = model.published_version
+            if not model.versions.exists() or (published and published.notes.startswith(PLACEHOLDER_NOTE)):
+                if model.name.endswith(" (temporaire)"):
+                    model.name = m["name"]
+                    model.save(update_fields=["name"])
                 fitting = validate_fitting_settings({
                     "swimmerId": swimmer["id"], "anchor": m["anchor"], "position": [0, 0, 0], "rotationDeg": [0, 0, 0],
                     "scale": 1, "materials": m["materials"], "tintSlot": m.get("tintSlot"),
                 })
-                create_procedural_version(model, m["key"], fitting, notes="Placeholder procédural de démonstration (temporaire).",
-                                          status="published")
+                create_procedural_version(model, m["key"], fitting, notes=MODEL_NOTE, status="published",
+                                          license_text="Modèle AQUA, propriété du projet")
+                model.refresh_from_db()
             models_by_key[m["key"]] = model
 
         for p in data["products"]:
@@ -85,12 +111,7 @@ class Command(BaseCommand):
                 if vnew and v.get("stock"):
                     locked = Variant.objects.select_for_update().get(pk=variant.pk)
                     stock.adjust(locked, v["stock"], None, "Stock initial (démonstration)")
-                if vnew and model:
-                    ProductImage.objects.create(product=product, variant=variant, external_url=f"/demo/{v['sku'].lower()}.svg",
-                                                alt=f"{p['name']} — {v['colorName']}", sort=index + 1)
-            if new:
-                url = p.get("image") or f"/demo/{p['slug']}.svg"
-                ProductImage.objects.create(product=product, external_url=url, alt=p["name"], sort=0)
+            self._images(product, p, model)
 
         shipping = data["shipping"]
         without = set(shipping.get("withoutRate", []))

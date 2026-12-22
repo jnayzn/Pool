@@ -73,12 +73,17 @@ export default function ProductsPage() {
               {data.map((p) => (
                 <tr key={p.id} className="hover:bg-ice/50">
                   <td>
-                    <Link to={`/admin/produits/${p.id}`} className="font-bold text-navy underline-offset-2 hover:underline">
-                      {p.name}
-                    </Link>
-                    <span className="block text-xs text-muted">
-                      {p.variantCount} variante(s){p.archivedVariantCount > 0 && ` · ${p.archivedVariantCount} archivée(s)`}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      {p.image ? <img src={p.image} alt="" loading="lazy" className="photo h-12 w-12 shrink-0 rounded-[8px]" /> : <span className="h-12 w-12 shrink-0 rounded-[8px] bg-photo" />}
+                      <div>
+                        <Link to={`/admin/produits/${p.id}`} className="text-[15px] font-bold text-navy underline-offset-2 hover:underline">
+                          {p.name}
+                        </Link>
+                        <span className="block text-xs text-muted">
+                          {p.variantCount} variante(s){p.archivedVariantCount > 0 && `, ${p.archivedVariantCount} archivée(s)`}
+                        </span>
+                      </div>
+                    </div>
                   </td>
                   <td className="text-muted">
                     {p.category.name}

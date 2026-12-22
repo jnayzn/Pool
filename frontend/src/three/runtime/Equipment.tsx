@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { FittingSettings, TryOnSlot } from "@/lib/types";
-import { ANCHORS } from "../swimmer/anatomy";
+import { ANCHORS } from "../anchors";
 import { loadGltf } from "./gltfCache";
-import { applyMaterialSetting, getLogoTexture, makeSlotMaterial, tintFor } from "./materials";
+import { applyMaterialSetting, makeSlotMaterial, tintFor } from "./materials";
 
 export interface EquipSpec {
   slot: TryOnSlot;
@@ -33,30 +33,30 @@ function instantiate(gltf: GLTF): { root: THREE.Group; materials: THREE.MeshPhys
     let m = bySlot.get(slot);
     if (!m) {
       m = makeSlotMaterial(slot, src);
-      if (slot === "logo") {
-        m.map = getLogoTexture();
-        m.transparent = true;
-        m.depthWrite = false;
-        m.polygonOffset = true;
-        m.polygonOffsetFactor = -2;
-      }
       bySlot.set(slot, m);
       materials.push(m);
     }
     mesh.material = m;
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
+    mesh.castShadow = slot !== "logo";
+    mesh.receiveShadow = true;
     if (slot === "lens") mesh.renderOrder = 2;
+    if (slot === "logo") mesh.renderOrder = 3;
   });
   return { root, materials };
 }
 
-/** Affiche uniquement la sangle correspondant au bonnet porté (modèles temporaires). */
-function selectStrap(root: THREE.Object3D, capKey: string | null | undefined) {
+/** Nœuds « strap__… » de premier niveau (three.js nomme aussi leurs sous-maillages « strap__…_1 »). */
+export function strapNodes(root: THREE.Object3D): THREE.Object3D[] {
   const straps: THREE.Object3D[] = [];
   root.traverse((o) => {
-    if (o.name.startsWith("strap__")) straps.push(o);
+    if (o.name.startsWith("strap__") && !o.parent?.name.startsWith("strap__")) straps.push(o);
   });
+  return straps;
+}
+
+/** Affiche uniquement la sangle correspondant au bonnet porté (une sangle ajustée par bonnet). */
+function selectStrap(root: THREE.Object3D, capKey: string | null | undefined) {
+  const straps = strapNodes(root);
   if (straps.length === 0) return;
   const wanted = `strap__${capKey ? capKey.replace(":", "-") : "none"}`;
   const fallback = capKey ? "strap__cap-dome" : "strap__none"; // bonnet inconnu : sangle la plus large
@@ -114,8 +114,8 @@ export function Equipment({
   if (!spec) shownSpecRef.current = null;
   const activeSpec = shown ? shownSpecRef.current : null;
 
-  // Réglages, teinte, sangle : appliqués sans recharger le fichier
-  useEffect(() => {
+  // Réglages, teinte, sangle : appliqués sans recharger le fichier, avant l'image suivante
+  useLayoutEffect(() => {
     if (!shown || !spec || spec.url !== shown.url) return;
     for (const m of shown.materials) {
       applyMaterialSetting(m, spec.settings.materials[m.name], tintFor(m.name, spec.settings, spec.tintHex));

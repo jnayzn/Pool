@@ -121,7 +121,7 @@ export default function DashboardPage() {
             />
             <Kpi label="Commandes passées" value={String(data.ordersInPeriod)} hint="Sur la période, quel que soit leur statut" />
             <Kpi
-              label="Essayage → commande"
+              label="Essayages suivis d'une commande"
               value={data.tryOnConversionRate === null ? "—" : `${Math.round(data.tryOnConversionRate * 1000) / 10} %`}
               hint={`${data.tryOnSessionsWithOrder} session(s) suivie(s) d'une commande sur ${data.tryOnSessions} session(s) avec essayage`}
             />

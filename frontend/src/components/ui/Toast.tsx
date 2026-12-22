@@ -21,7 +21,7 @@ export function Toaster() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} role="status" className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-sm shadow-lg ${t.tone === "error" ? "bg-red-700 text-white" : "bg-navy text-white"}`}>
+        <div key={t.id} role="status" className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[12px] px-4 py-3.5 text-[15px] shadow-xl ${t.tone === "error" ? "bg-[#a32222] text-white" : "bg-navy text-white"}`}>
           <span className="flex-1">{t.text}</span>
           {t.href && t.action && (
             <Link to={t.href} className="font-bold text-turquoise underline-offset-2 hover:underline" onClick={() => dismiss(t.id)}>

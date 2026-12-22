@@ -75,7 +75,7 @@ def poll_job(job_id):
             version = create_procedural_version(
                 job.model, job.procedural_key, settings_data, user=job.created_by,
                 notes=(f"SIMULATION — aucun modèle 3D réel n'a été généré (tâche IA n°{job.pk}). "
-                       f"Placeholder procédural « {job.procedural_key} » réutilisé."),
+                       f"Modèle livré avec le site « {job.procedural_key} » réutilisé."),
                 simulated=True, license_text="Simulation — aucun fichier généré",
                 stats={"simulation": True, "aiJobId": job.pk},
             )

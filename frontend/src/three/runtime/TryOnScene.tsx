@@ -1,10 +1,10 @@
-import { Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
+import { OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import { Equipment, type EquipSpec, type LoadState } from "./Equipment";
+import { Equipment, strapNodes, type EquipSpec, type LoadState } from "./Equipment";
+import { PoolBackdrop, SUN, Water } from "./Pool";
 import { Swimmer } from "./Swimmer";
-import { WaterBackdrop } from "./WaterBackdrop";
 
 export type ViewName = "face" | "profil" | "dos" | "plongee";
 
@@ -16,12 +16,15 @@ export interface CameraApi {
   getState: () => { azimuthDeg: number; polarDeg: number; distance: number };
 }
 
-export const CAMERA_TARGET = new THREE.Vector3(0, -0.085, 0);
-export const DEFAULT_DISTANCE = 1.0;
-const MIN_DISTANCE = 0.36;
-const MAX_DISTANCE = 1.6;
+export const CAMERA_TARGET = new THREE.Vector3(0, -0.055, 0);
+export const DEFAULT_DISTANCE = 1.02;
+const MIN_DISTANCE = 0.38;
+const MAX_DISTANCE = 1.45;
 const MIN_POLAR = THREE.MathUtils.degToRad(38); // rotation verticale limitée
-const MAX_POLAR = THREE.MathUtils.degToRad(105);
+const MAX_POLAR = THREE.MathUtils.degToRad(92); // la caméra reste au-dessus de l'eau
+
+/** Vue d'ouverture de trois quarts : visage, verres et marquage du bonnet visibles ensemble. */
+const HOME_AZIMUTH = 24;
 
 const VIEWS: Record<ViewName, { az: number; polar: number }> = {
   face: { az: 0, polar: 86 },
@@ -53,7 +56,7 @@ const CameraRig = forwardRef<CameraApi, { autoRotate: boolean; reducedMotion: bo
         anim.current = { az: s.theta, polar: s.phi, dist: THREE.MathUtils.clamp(s.radius * factor, MIN_DISTANCE, MAX_DISTANCE) };
       },
       reset: () => {
-        anim.current = { az: 0, polar: THREE.MathUtils.degToRad(VIEWS.face.polar), dist: DEFAULT_DISTANCE };
+        anim.current = { az: THREE.MathUtils.degToRad(HOME_AZIMUTH), polar: THREE.MathUtils.degToRad(VIEWS.face.polar), dist: DEFAULT_DISTANCE };
       },
       setAutoRotate: () => undefined,
       getState: () => {
@@ -144,16 +147,25 @@ function Telemetry({ api }: { api: React.RefObject<CameraApi | null> }) {
       if (o.name === "equip-goggles") equip.goggles = o.userData.aquaUrl ?? null;
       if (o.name === "equip-cap") equip.cap = o.userData.aquaUrl ?? null;
     });
-    const strap = scene.getObjectByName("equip-goggles");
-    let visibleStrap: string | null = null;
-    strap?.traverse((o) => {
-      if (o.name.startsWith("strap__") && o.visible) visibleStrap = o.name;
+    const goggles = scene.getObjectByName("equip-goggles");
+    const strap = goggles ? strapNodes(goggles).find((o) => o.visible) : undefined;
+    let strapTriangles = 0;
+    strap?.traverseVisible((o) => {
+      const g = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry : null;
+      strapTriangles += (g?.index?.count ?? 0) / 3;
+    });
+    const swimmer = scene.getObjectByName("swimmer");
+    let earsFolded = false;
+    swimmer?.traverse((o) => {
+      if ((o as THREE.Mesh).morphTargetInfluences?.[0] === 1) earsFolded = true;
     });
     w.__AQUA_TRYON__ = {
       ...(w.__AQUA_TRYON__ ?? {}),
       camera: api.current?.getState(),
       equipment: equip,
-      visibleStrap,
+      visibleStrap: strap?.name ?? null,
+      strapTriangles,
+      earsFolded,
       fps: Math.round(frames.current / acc.current),
       drawCalls: gl.info.render.calls,
       geometries: gl.info.memory.geometries,
@@ -163,6 +175,45 @@ function Telemetry({ api }: { api: React.RefObject<CameraApi | null> }) {
     frames.current = 0;
   });
   return null;
+}
+
+/**
+ * Nageur, bonnet et lunettes. Le bonnet affiché est mémorisé ici, dans la scène : la sangle et les
+ * oreilles changent ainsi dans la même image que le bonnet.
+ */
+function DressedSwimmer({ shadows, ...props }: TryOnSceneProps & { shadows: boolean }) {
+  // Le nageur et la sangle suivent le bonnet réellement affiché, pas celui en cours de chargement
+  const [shownCap, setShownCap] = useState<string | null>(null);
+  const capStrap = useRef<string | null>(null);
+  if (!props.cap) capStrap.current = null;
+  else if (props.cap.url === shownCap) capStrap.current = props.goggles?.capKey ?? null;
+  const goggles = useMemo(
+    () => (props.goggles ? { ...props.goggles, capKey: capStrap.current } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [props.goggles, props.cap, shownCap],
+  );
+  return (
+    <>
+      <Swimmer
+        url={props.swimmerUrl}
+        capOn={shownCap !== null}
+        animate={!props.reducedMotion}
+        shadows={shadows}
+        onProgress={props.onSwimmerProgress}
+        onReady={props.onSwimmerReady}
+        onError={props.onSwimmerError}
+      />
+      <Equipment
+        spec={props.cap}
+        onState={(s) => {
+          if (s.status === "ready") setShownCap(s.url);
+          else if (s.status === "idle") setShownCap(null);
+          props.onEquipState?.("cap", s);
+        }}
+      />
+      <Equipment spec={goggles} onState={(s) => props.onEquipState?.("goggles", s)} />
+    </>
+  );
 }
 
 export const TryOnScene = forwardRef<CameraApi, TryOnSceneProps>(function TryOnScene(props, ref) {
@@ -185,14 +236,18 @@ export const TryOnScene = forwardRef<CameraApi, TryOnSceneProps>(function TryOnS
     };
   }, []);
 
+  const shadows = !degraded;
+
   return (
     <Canvas
       dpr={dpr}
-      camera={{ fov: 28, near: 0.05, far: 30, position: [0, CAMERA_TARGET.y + 0.07, DEFAULT_DISTANCE] }}
-      gl={{ antialias: !props.lowPower, powerPreference: "high-performance", preserveDrawingBuffer: false }}
+      shadows={shadows ? "soft" : false}
+      camera={{ fov: 26, near: 0.05, far: 30, position: [DEFAULT_DISTANCE * Math.sin(THREE.MathUtils.degToRad(HOME_AZIMUTH)), CAMERA_TARGET.y + 0.071, DEFAULT_DISTANCE * Math.cos(THREE.MathUtils.degToRad(HOME_AZIMUTH))] }}
+      gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: false }}
       onCreated={({ gl }) => {
-        gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.05;
+        // « Neutral » conserve les couleurs des articles (norme Khronos pour le commerce en ligne)
+        gl.toneMapping = THREE.NeutralToneMapping;
+        gl.toneMappingExposure = 1;
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();
           props.onContextLost?.();
@@ -207,31 +262,28 @@ export const TryOnScene = forwardRef<CameraApi, TryOnSceneProps>(function TryOnS
         }}
         onIncline={() => setDpr(Math.min(props.lowPower ? 1.25 : 2, window.devicePixelRatio || 1))}
       />
-      <WaterBackdrop animate={!props.reducedMotion} />
-      {/* Éclairage studio + reflets (environnement généré localement, sans fichier HDR externe) */}
-      <ambientLight intensity={0.25} />
-      <directionalLight position={[0.6, 1.2, 1.4]} intensity={2.2} color="#fff6ec" />
-      <directionalLight position={[-1.2, 0.4, 0.6]} intensity={0.9} color="#bfeeff" />
-      <directionalLight position={[0, 0.8, -1.5]} intensity={1.4} color="#9fe8ff" />
-      <Environment resolution={degraded ? 64 : 256} frames={1}>
-        <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 2, 2]} scale={[3, 1.2, 1]} />
-        <Lightformer form="rect" intensity={2} color="#00B8C4" position={[-3, 0.5, 0]} rotation-y={Math.PI / 2} scale={[3, 2, 1]} />
-        <Lightformer form="rect" intensity={2} color="#0099E6" position={[3, 0.5, 0]} rotation-y={-Math.PI / 2} scale={[3, 2, 1]} />
-        <Lightformer form="ring" intensity={1.5} color="#e8fbff" position={[0, 3, -2]} scale={1.5} />
-        <mesh scale={20}>
-          <sphereGeometry args={[1, 16, 16]} />
-          <meshBasicMaterial color="#0a4f7a" side={THREE.BackSide} />
-        </mesh>
-      </Environment>
-      <Swimmer
-        url={props.swimmerUrl}
-        droplets={degraded ? 90 : 260}
-        onProgress={props.onSwimmerProgress}
-        onReady={props.onSwimmerReady}
-        onError={props.onSwimmerError}
+      <PoolBackdrop resolution={degraded ? 128 : 512} />
+      <directionalLight
+        position={SUN}
+        intensity={2.5}
+        color="#fff1de"
+        castShadow={shadows}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-0.3}
+        shadow-camera-right={0.3}
+        shadow-camera-top={0.3}
+        shadow-camera-bottom={-0.3}
+        shadow-camera-near={0.8}
+        shadow-camera-far={2.8}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.0016}
+        shadow-radius={5}
       />
-      <Equipment spec={props.cap} onState={(s) => props.onEquipState?.("cap", s)} />
-      <Equipment spec={props.goggles} onState={(s) => props.onEquipState?.("goggles", s)} />
+      <directionalLight position={[-1.3, 0.35, -0.7]} intensity={1.3} color="#a5ecff" />
+      {/* Lumière renvoyée par l'eau : diffuse seulement, sans reflet parasite dans les gouttes */}
+      <hemisphereLight args={["#eaf7ff", "#4fc3d2", 0.55]} />
+      <DressedSwimmer {...props} shadows={shadows} />
+      <Water animate={!props.reducedMotion} />
       {props.children}
       <CameraRig ref={apiRef} autoRotate={props.autoRotate} reducedMotion={props.reducedMotion} onInteract={() => props.onInteract?.()} />
       <Telemetry api={apiRef} />

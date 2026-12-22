@@ -2,7 +2,7 @@ import { TransformControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { analyzePenetration, type PenetrationReport } from "../clearance";
+import { analyzePenetration, surfaceOf, type PenetrationReport } from "../clearance";
 
 export type GizmoMode = "translate" | "rotate" | "scale";
 
@@ -55,7 +55,9 @@ export function StudioProbe({ slot, onReady }: { slot: "goggles" | "cap"; onRead
     onReady({
       analyze: () => {
         const o = scene.getObjectByName(`equip-${slot}`);
-        return o ? analyzePenetration(o) : null;
+        const swimmer = scene.getObjectByName("swimmer");
+        const surface = swimmer ? surfaceOf(swimmer) : null;
+        return o && surface ? analyzePenetration(o, surface) : null;
       },
       materialSlots: () => {
         const names = new Set<string>();

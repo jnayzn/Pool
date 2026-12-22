@@ -23,7 +23,7 @@ export default function OrdersPage() {
       if (v) next.set(k, v);
       else next.delete(k);
     }
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, preventScrollReset: true });
   };
 
   useEffect(() => {

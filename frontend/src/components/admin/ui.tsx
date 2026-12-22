@@ -7,7 +7,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-extrabold text-navy">{title}</h1>
+        <h1 className="title-2">{title}</h1>
         {description && <p className="mt-1 max-w-3xl text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -99,7 +99,7 @@ export function Badge({ tone = "neutral", children, title }: { tone?: keyof type
 export function DataTable({ children, caption }: { children: ReactNode; caption?: string }) {
   return (
     <div className="card overflow-x-auto">
-      <table className="w-full min-w-[640px] border-collapse text-left text-sm [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-muted [&_tbody_tr]:border-t [&_tbody_tr]:border-navy/5">
+      <table className="w-full min-w-[520px] border-collapse text-left text-sm [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle [&_th]:px-4 [&_th]:py-3 [&_th]:text-sm [&_th]:font-bold [&_th]:text-muted [&_tbody_tr]:border-t [&_tbody_tr]:border-navy/5">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}
       </table>

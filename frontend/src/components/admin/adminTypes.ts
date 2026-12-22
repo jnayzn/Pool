@@ -57,6 +57,7 @@ export interface AdminProductRow {
   brand: { id: Id; name: string };
   tryOnSlot: TryOnSlot | null;
   tryOnReady: boolean;
+  image: string | null;
   variantCount: number;
   archivedVariantCount: number;
   priceFromMillimes: Millimes | null;

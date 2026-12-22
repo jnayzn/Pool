@@ -40,7 +40,6 @@ class SceneBoundary extends Component<{ onError: (e: Error) => void; children: R
 export interface TryOnViewerProps {
   goggles: EquipSpec | null;
   cap: EquipSpec | null;
-  placeholder: boolean;
   /** Galerie de secours si la 3D est indisponible. */
   fallback: ReactNode;
   onEquipState?: (slot: "goggles" | "cap", s: LoadState) => void;
@@ -115,8 +114,8 @@ export function TryOnViewer(props: TryOnViewerProps) {
   if (failed) {
     return (
       <div className={props.className} data-testid="tryon-fallback">
-        <div className="flex h-full flex-col gap-3 bg-ice p-4">
-          <p role="status" className="rounded-xl bg-white p-3 text-sm text-navy shadow">
+        <div className="flex h-full flex-col gap-4 overflow-y-auto bg-ice p-4 sm:p-6">
+          <p role="status" className="rounded-[10px] bg-white p-4 text-[15px] text-navy">
             <strong>Vue 3D indisponible.</strong> {failed} Les photos, les prix et l'achat restent disponibles.
           </p>
           {props.fallback}
@@ -128,7 +127,7 @@ export function TryOnViewer(props: TryOnViewerProps) {
   return (
     <div
       ref={box}
-      className={`${props.className ?? ""} ${fullscreen ? "fixed inset-0 z-50 h-[100dvh] w-screen" : "relative"} overflow-hidden bg-pool`}
+      className={`${props.className ?? ""} ${fullscreen ? "fixed inset-0 z-50 h-[100dvh] w-screen" : "relative"} overflow-hidden bg-[#2ba9bd]`}
       data-testid="tryon-viewer"
       onKeyDown={(e) => {
         // Navigation clavier : flèches = rotation par vues, +/- = zoom, 0 = réinitialiser
@@ -160,14 +159,16 @@ export function TryOnViewer(props: TryOnViewerProps) {
 
       {/* Image immédiate + progression pendant le chargement du nageur */}
       {!ready && (
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-pool to-[#046aa8]">
-          <img src="/models/placeholders/poster.webp" alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" onError={(e) => (e.currentTarget.style.display = "none")} />
-          <div className="relative z-10 w-56 rounded-2xl bg-white/90 p-4 text-center shadow" role="status" aria-live="polite">
-            <p className="text-sm font-semibold text-navy">Chargement du nageur 3D…</p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-navy/10">
-              <div className="h-full bg-turquoise transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
+        <div className="pointer-events-none absolute inset-0 grid place-items-end justify-center bg-[#2ba9bd] pb-20">
+          <img src="/models/aqua/attente.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="relative w-64 rounded-[14px] bg-white p-4" role="status" aria-live="polite">
+            <p className="flex justify-between text-sm font-bold text-navy">
+              Le nageur arrive <span>{Math.round(progress * 100)} %</span>
+            </p>
+            {/* La ligne d'eau se déroule avec le téléchargement */}
+            <div className="mt-3 h-3 overflow-hidden">
+              <div className="lane transition-[width]" style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }} />
             </div>
-            <p className="mt-1 text-xs text-muted">{Math.round(progress * 100)} %</p>
           </div>
         </div>
       )}
@@ -176,7 +177,7 @@ export function TryOnViewer(props: TryOnViewerProps) {
       <div className="absolute left-3 top-3 flex flex-wrap gap-2">
         <button
           type="button"
-          className="chip"
+          className="chip min-h-11"
           aria-pressed={autoRotate}
           onClick={() => setAutoRotate((v) => !v)}
           title={autoRotate ? "Mettre en pause la rotation" : "Lancer la rotation automatique"}
@@ -184,46 +185,45 @@ export function TryOnViewer(props: TryOnViewerProps) {
           <Icon name={autoRotate ? "pause" : "rotate"} className="h-4 w-4" />
           Vue 360°
         </button>
-        {props.placeholder && (
-          <span className="chip !bg-navy/80 !text-white" title="Le nageur et les équipements affichés sont des modèles 3D temporaires générés par le site, en attente des modèles commerciaux.">
-            Modèles 3D temporaires
-          </span>
-        )}
       </div>
 
       <div className="absolute right-3 top-3 flex flex-col gap-2">
-        <button type="button" className="chip !p-2" onClick={toggleFullscreen} aria-label={fullscreen ? "Quitter le plein écran" : "Plein écran"} title={fullscreen ? "Quitter le plein écran" : "Plein écran"}>
+        <button type="button" className="chip h-11 w-11 justify-center !p-0" onClick={toggleFullscreen} aria-label={fullscreen ? "Quitter le plein écran" : "Plein écran"} title={fullscreen ? "Quitter le plein écran" : "Plein écran"}>
           <Icon name={fullscreen ? "minimize" : "maximize"} className="h-5 w-5" />
         </button>
       </div>
 
       {!props.compact && (
-        <div className="absolute right-3 top-1/2 flex -translate-y-1/2 flex-col gap-1.5" role="group" aria-label="Vues prédéfinies">
-          {VIEW_BUTTONS.map((b) => (
-            <button key={b.v} type="button" className="chip !px-2.5 !py-1 text-xs" onClick={() => api.current?.view(b.v)} data-view={b.v}>
-              {b.label}
-            </button>
-          ))}
+        <div className="absolute bottom-4 left-16 right-3 flex justify-center sm:left-0 sm:right-0" role="group" aria-label="Vues prédéfinies">
+          <div className="flex rounded-full bg-white/92 p-1 backdrop-blur">
+            {VIEW_BUTTONS.map((b) => (
+              <button key={b.v} type="button" className="min-h-10 rounded-full px-3.5 text-sm font-bold text-navy hover:bg-navy hover:text-white sm:px-4" onClick={() => api.current?.view(b.v)} data-view={b.v}>
+                {b.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      <div className="absolute bottom-3 left-3 flex flex-col gap-2" role="group" aria-label="Zoom et réinitialisation">
-        <button type="button" className="chip !p-2" aria-label="Zoomer" title="Zoomer" onClick={() => api.current?.zoom(0.82)}>
+      <div className="absolute bottom-4 left-3 flex flex-col gap-2" role="group" aria-label="Zoom et réinitialisation">
+        <button type="button" className="chip h-11 w-11 justify-center !p-0" aria-label="Zoomer" title="Zoomer" onClick={() => api.current?.zoom(0.82)}>
           <Icon name="plus" className="h-5 w-5" />
         </button>
-        <button type="button" className="chip !p-2" aria-label="Dézoomer" title="Dézoomer" onClick={() => api.current?.zoom(1.22)}>
+        <button type="button" className="chip h-11 w-11 justify-center !p-0" aria-label="Dézoomer" title="Dézoomer" onClick={() => api.current?.zoom(1.22)}>
           <Icon name="minus" className="h-5 w-5" />
         </button>
-        <button type="button" className="chip !p-2" aria-label="Réinitialiser la vue" title="Réinitialiser la vue" onClick={() => api.current?.reset()}>
+        <button type="button" className="chip h-11 w-11 justify-center !p-0" aria-label="Réinitialiser la vue" title="Réinitialiser la vue" onClick={() => api.current?.reset()}>
           <Icon name="reset" className="h-5 w-5" />
         </button>
       </div>
 
       {hint && ready && (
-        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2">
-          <span className="chip !bg-white/85 text-xs sm:text-sm">
-            <Icon name="swipe" className="h-4 w-4" /> Glissez pour faire tourner · pincez pour zoomer
-          </span>
+        <div className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1 text-white ${props.compact ? "bottom-5" : "bottom-[76px]"}`}>
+          <svg viewBox="0 0 320 64" className="w-[min(58%,340px)]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M126 53C62 49 10 38 10 24 10 16 26 9 52 5M194 53c64-4 116-15 116-29 0-8-16-15-42-19" />
+            <path d="M114 44l13 9-14 8M206 44l-13 9 14 8" />
+          </svg>
+          <span className="rounded-full bg-navy/75 px-4 py-1.5 text-sm font-bold">Glissez pour faire tourner</span>
         </div>
       )}
     </div>

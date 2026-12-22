@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { TryOnViewer } from "@/components/tryon/TryOnViewer";
+import { ProductCard } from "@/components/ProductCard";
 import { Icon } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/Toast";
 import { useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
-import type { ProductDetail } from "@/lib/apiTypes";
+import type { ProductDetail, ProductList } from "@/lib/apiTypes";
 import { formatTnd } from "@/lib/money";
 import type { TryOnCatalog } from "@/lib/types";
 import { useAuth } from "@/store/auth";
@@ -24,6 +25,7 @@ export default function ProductPage() {
   const { slug } = useParams();
   const { data: p, error } = useApi<ProductDetail>(`/api/products/${slug}`);
   const { data: tryon } = useApi<TryOnCatalog>(p?.tryOnReady ? "/api/tryon/catalog" : null);
+  const { data: related } = useApi<ProductList>(p ? (p.tryOnReady ? "/api/products?tryon=1" : "/api/products") : null);
   const [color, setColor] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
@@ -41,8 +43,17 @@ export default function ProductPage() {
     p?.variants.forEach((v) => seen.set(v.colorName, v.colorHex));
     return [...seen.entries()];
   }, [p]);
+  // Changement de produit (articles proposés en bas de page) : on repart de zéro
   useEffect(() => {
-    if (p && !color) setColor(p.variants.find((v) => v.available > 0)?.colorName ?? p.variants[0]?.colorName ?? null);
+    setColor(null);
+    setSize(null);
+    setQty(1);
+    setTab("description");
+    setShow3d(false);
+  }, [slug]);
+  useEffect(() => {
+    if (p && color && !p.variants.some((v) => v.colorName === color)) setColor(null);
+    else if (p && !color) setColor(p.variants.find((v) => v.available > 0)?.colorName ?? p.variants[0]?.colorName ?? null);
   }, [p, color]);
   const sizes = p?.variants.filter((v) => v.colorName === color && v.size).map((v) => v.size!) ?? [];
   useEffect(() => {
@@ -56,7 +67,7 @@ export default function ProductPage() {
     const forVariant = p.images.filter((i) => i.variantId === variant?.id);
     const generic = p.images.filter((i) => !i.variantId);
     const list = [...forVariant, ...generic];
-    return list.length ? list : [{ id: "x", url: variant ? `/demo/${variant.sku.toLowerCase()}.svg` : "", alt: p.name, variantId: null, sort: 0 }];
+    return list.length ? list : p.images;
   }, [p, variant]);
   useEffect(() => setImageIdx(0), [variant?.id]);
 
@@ -69,12 +80,12 @@ export default function ProductPage() {
   if (error) {
     return (
       <div className="container-aqua py-16 text-center">
-        <p className="text-xl font-bold text-navy">{error.status === 404 ? "Ce produit n'existe pas ou n'est plus disponible." : error.message}</p>
-        <Link to="/boutique" className="btn-primary mt-4">Retour à la boutique</Link>
+        <p className="title-2">{error.status === 404 ? "Ce produit n'existe pas ou n'est plus disponible." : error.message}</p>
+        <Link to="/boutique" className="btn-primary mt-6">Retour à la boutique</Link>
       </div>
     );
   }
-  if (!p) return <div className="container-aqua py-16"><div className="h-96 animate-pulse rounded-3xl bg-ice" /></div>;
+  if (!p) return <div className="container-aqua grid gap-14 py-16 lg:grid-cols-[1.25fr_1fr]"><div className="aspect-square animate-pulse rounded-[18px] bg-photo" /></div>;
 
   const from = (location.state as { from?: string } | null)?.from;
   const addToCart = () => {
@@ -85,7 +96,7 @@ export default function ProductPage() {
         sku: variant.sku,
         productSlug: p.slug,
         productName: p.name,
-        variantLabel: [variant.colorName, variant.size].filter(Boolean).join(" · "),
+        variantLabel: [variant.colorName, variant.size && `taille ${variant.size}`].filter(Boolean).join(", "),
         image: images[0]?.url ?? null,
         unitPriceMillimes: variant.priceMillimes,
       },
@@ -104,68 +115,84 @@ export default function ProductPage() {
   };
   const cabinParam = p.tryOnSlot === "goggles" ? "lunettes" : "bonnet";
 
+  const photoOf = (name: string) => {
+    const ids = p.variants.filter((v) => v.colorName === name).map((v) => v.id);
+    return p.images.find((i) => i.variantId && ids.includes(i.variantId))?.url ?? null;
+  };
+  // Sur une fiche essayable : d'abord l'autre moitié de l'ensemble (un bonnet pour des lunettes, et inversement)
+  const others = (related?.results ?? []).filter((r) => r.slug !== p.slug).sort((x, y) => Number(x.tryOnSlot === p.tryOnSlot) - Number(y.tryOnSlot === p.tryOnSlot)).slice(0, 4);
+  const inStock = Boolean(variant && variant.available > 0);
+
   return (
-    <div className="container-aqua py-6">
-      <nav className="text-sm text-muted" aria-label="Fil d'Ariane">
-        <Link to={from ?? "/boutique"} className="hover:underline">← {from ? "Retour aux résultats" : "Boutique"}</Link> /{" "}
+    <div className="container-aqua pb-6 pt-5 lg:pt-8">
+      <nav className="flex flex-wrap items-center gap-2 text-[15px] text-muted" aria-label="Fil d'Ariane">
+        <Link to={from ?? "/boutique"} className="inline-flex items-center gap-1.5 font-bold text-navy hover:underline">
+          <Icon name="chevron" className="h-4 w-4 rotate-180" /> {from ? "Retour aux résultats" : "Boutique"}
+        </Link>
+        <span aria-hidden>/</span>
         <Link to={`/boutique/${p.category.slug}`} className="hover:underline">{p.category.name}</Link>
       </nav>
-      <div className="mt-4 grid gap-8 lg:grid-cols-2">
-        <div>
-          <div className="relative aspect-square overflow-hidden rounded-3xl bg-ice">
+
+      <div className="mt-5 grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <div className="relative aspect-square overflow-hidden rounded-[18px] bg-photo">
             {show3d && spec ? (
               <TryOnViewer
                 className="h-full w-full"
                 compact
                 goggles={spec.slot === "goggles" ? spec : null}
                 cap={spec.slot === "cap" ? spec : null}
-                placeholder={Boolean(tryItem?.placeholder)}
-                fallback={<img src={images[0]?.url} alt={images[0]?.alt} className="h-full w-full object-contain" />}
+                fallback={<img src={images[0]?.url} alt={images[0]?.alt} className="h-full w-full object-cover" />}
               />
             ) : (
-              <img src={images[imageIdx]?.url} alt={images[imageIdx]?.alt || p.name} className="h-full w-full object-contain p-6" />
+              <img src={images[imageIdx]?.url} alt={images[imageIdx]?.alt || p.name} className="h-full w-full object-cover" />
             )}
           </div>
-          <div className="mt-3 flex gap-2 overflow-x-auto">
-            {images.map((im, i) => (
-              <button key={im.id + i} onClick={() => { setShow3d(false); setImageIdx(i); }} aria-label={`Photo ${i + 1}`} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-ice ${!show3d && i === imageIdx ? "border-turquoise" : "border-transparent"}`}>
-                <img src={im.url} alt="" className="h-full w-full object-contain" />
-              </button>
-            ))}
-            {spec && (
-              <button onClick={() => setShow3d(true)} className={`grid h-16 w-16 shrink-0 place-items-center rounded-xl border-2 bg-navy text-xs font-bold text-white ${show3d ? "border-turquoise" : "border-transparent"}`} data-testid="show-3d">
-                <Icon name="cube" />3D
-              </button>
-            )}
-          </div>
+          {(images.length > 1 || spec) && (
+            <div className="mt-3 flex gap-2.5 overflow-x-auto p-1">
+              {images.map((im, i) => (
+                <button key={im.id} onClick={() => { setShow3d(false); setImageIdx(i); }} aria-label={`Photo ${i + 1}`} aria-pressed={!show3d && i === imageIdx} className={`h-20 w-20 shrink-0 overflow-hidden rounded-[10px] outline-2 ${!show3d && i === imageIdx ? "outline-navy" : "outline-transparent"}`}>
+                  <img src={im.url} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+              {spec && (
+                <button onClick={() => setShow3d(true)} aria-pressed={show3d} className={`grid h-20 w-20 shrink-0 place-items-center content-center gap-1 rounded-[10px] bg-navy text-sm font-bold text-white outline-2 outline-offset-2 ${show3d ? "outline-navy" : "outline-transparent"}`} data-testid="show-3d">
+                  <Icon name="rotate" className="h-6 w-6" /> 360°
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div>
-          <p className="text-sm font-bold uppercase tracking-wider text-muted">{p.brand.name}</p>
-          <h1 className="text-3xl font-extrabold text-navy">{p.name}</h1>
-          <p className="mt-2 text-muted">{p.shortDescription}</p>
-          <p className="mt-4 text-3xl font-extrabold text-navy" data-testid="product-price">
-            {variant ? formatTnd(variant.priceMillimes) : "—"}
-            {variant?.compareAtMillimes && <s className="ml-2 text-lg font-normal text-muted">{formatTnd(variant.compareAtMillimes)}</s>}
+          <p className="font-bold text-muted">{p.brand.name}</p>
+          <h1 className="title-1 mt-1">{p.name}</h1>
+          <p className="mt-3 text-lg leading-relaxed text-muted">{p.shortDescription}</p>
+          <p className="mt-5 text-3xl font-extrabold tracking-tight text-navy" data-testid="product-price">
+            {variant ? formatTnd(variant.priceMillimes) : "Prix indisponible"}
+            {variant?.compareAtMillimes && <s className="ml-3 text-lg font-normal tracking-normal text-muted">{formatTnd(variant.compareAtMillimes)}</s>}
           </p>
 
-          <fieldset className="mt-5">
-            <legend className="text-sm font-bold text-navy">Couleur : <span className="font-semibold">{color}</span></legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {colors.map(([name, hex]) => (
-                <button key={name} type="button" aria-pressed={name === color} onClick={() => setColor(name)} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ${name === color ? "border-navy bg-navy text-white" : "border-navy/15 text-navy"}`}>
-                  <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: hex }} />
-                  {name}
-                </button>
-              ))}
+          <fieldset className="mt-7">
+            <legend className="text-[15px] text-muted">Couleur : <span className="font-bold text-navy">{color}</span></legend>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {colors.map(([name, hex]) => {
+                const on = name === color;
+                const photo = photoOf(name);
+                return (
+                  <button key={name} type="button" aria-pressed={on} aria-label={name} title={name} onClick={() => setColor(name)} className={`h-[72px] w-[72px] overflow-hidden rounded-[10px] outline-2 outline-offset-2 ${on ? "outline-navy" : "outline-transparent hover:outline-line"}`} style={photo ? undefined : { background: hex }}>
+                    {photo && <img src={photo} alt="" className="h-full w-full object-cover" />}
+                  </button>
+                );
+              })}
             </div>
           </fieldset>
           {sizes.length > 0 && (
-            <fieldset className="mt-4">
-              <legend className="text-sm font-bold text-navy">Taille</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
+            <fieldset className="mt-6">
+              <legend className="text-[15px] text-muted">Taille : <span className="font-bold text-navy">{size}</span></legend>
+              <div className="mt-3 flex flex-wrap gap-2">
                 {sizes.map((s) => (
-                  <button key={s} type="button" aria-pressed={s === size} onClick={() => setSize(s)} className={`rounded-xl border px-3 py-1.5 text-sm font-semibold ${s === size ? "border-navy bg-navy text-white" : "border-navy/15 text-navy"}`}>
+                  <button key={s} type="button" aria-pressed={s === size} onClick={() => setSize(s)} className={`min-h-11 min-w-14 rounded-[10px] border px-4 font-bold ${s === size ? "border-navy bg-navy text-white" : "border-[#b9cad6] text-navy hover:border-navy"}`}>
                     {s}
                   </button>
                 ))}
@@ -173,45 +200,50 @@ export default function ProductPage() {
             </fieldset>
           )}
 
-          <p className={`mt-4 text-sm font-semibold ${variant && variant.available > 0 ? "text-emerald-700" : "text-red-700"}`} data-testid="availability">
-            {variant ? (variant.available > 0 ? (variant.available <= 3 ? `Plus que ${variant.available} en stock` : "En stock") : "Rupture de stock") : "Choisissez une variante"}
+          <p className={`mt-6 flex items-center gap-2 text-[15px] font-bold ${inStock ? "text-[#0f6b46]" : "text-[#a32222]"}`} data-testid="availability">
+            <span className="h-2.5 w-2.5 rounded-full bg-current" aria-hidden />
+            {variant ? (inStock ? (variant.available <= 3 ? `Plus que ${variant.available} en stock` : "En stock") : "Rupture de stock") : "Choisissez une variante"}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex items-stretch gap-3">
             <label className="sr-only" htmlFor="qty">Quantité</label>
             <select id="qty" className="input !w-20" value={qty} onChange={(e) => setQty(Number(e.target.value))}>
               {Array.from({ length: Math.max(1, Math.min(10, variant?.available ?? 1)) }, (_, i) => i + 1).map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </select>
-            <button className="btn-primary flex-1 !py-3" onClick={addToCart} disabled={!variant || variant.available <= 0} data-testid="add-to-cart">
+            <button className="btn-primary min-h-[52px] flex-1 !text-base" onClick={addToCart} disabled={!inStock} data-testid="add-to-cart">
               <Icon name="cart" /> Ajouter au panier
             </button>
-            <button className="btn-ghost !p-3" onClick={favorite} aria-label="Ajouter aux favoris" title="Ajouter aux favoris">
+            <button className="btn-ghost !px-3.5" onClick={favorite} aria-label="Ajouter aux favoris" title="Ajouter aux favoris">
               <Icon name="heart" />
             </button>
           </div>
           {p.tryOnReady && variant && (
-            <Link to={`/cabine?${cabinParam}=${variant.id}`} className="btn-accent mt-3 w-full !py-3" data-testid="open-cabin">
+            <Link to={`/cabine?${cabinParam}=${variant.id}`} className="btn-accent mt-3 min-h-[52px] w-full !text-base" data-testid="open-cabin">
               <Icon name="cube" /> Essayer en cabine 3D
             </Link>
           )}
+          <ul className="mt-6 space-y-2.5 border-t border-line pt-6 text-[15px]">
+            <li className="flex items-center gap-3"><Icon name="truck" className="h-5 w-5 text-turquoise-600" /> Livraison dans les 24 gouvernorats</li>
+            <li className="flex items-center gap-3"><Icon name="cash" className="h-5 w-5 text-turquoise-600" /> Paiement à la livraison</li>
+          </ul>
 
           <div className="mt-8">
-            <div role="tablist" className="flex flex-wrap gap-1 border-b border-navy/10">
+            <div role="tablist" className="flex gap-6 overflow-x-auto border-b border-line [scrollbar-width:none]">
               {TABS.map(([k, l]) => (
-                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-3 py-2 text-sm font-bold ${tab === k ? "border-turquoise text-navy" : "border-transparent text-muted"}`}>
+                <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px whitespace-nowrap border-b-[3px] py-3 text-[15px] font-bold ${tab === k ? "border-turquoise text-navy" : "border-transparent text-muted hover:text-navy"}`}>
                   {l}
                 </button>
               ))}
             </div>
-            <div role="tabpanel" className="whitespace-pre-line py-4 text-ink/90">
+            <div role="tabpanel" className="max-w-[65ch] whitespace-pre-line py-5 leading-relaxed">
               {tab === "description" && p.description}
               {tab === "matiere" && (
-                <dl className="grid grid-cols-[120px_1fr] gap-y-2">
-                  <dt className="font-semibold text-navy">Matière</dt><dd>{p.material}</dd>
-                  <dt className="font-semibold text-navy">Dimensions</dt><dd>{p.dimensions}</dd>
-                  <dt className="font-semibold text-navy">Référence</dt><dd>{variant?.sku}</dd>
+                <dl className="grid grid-cols-[110px_1fr] gap-y-3">
+                  <dt className="text-muted">Matière</dt><dd>{p.material}</dd>
+                  <dt className="text-muted">Dimensions</dt><dd>{p.dimensions}</dd>
+                  <dt className="text-muted">Référence</dt><dd>{variant?.sku}</dd>
                 </dl>
               )}
               {tab === "tailles" && p.sizeGuide}
@@ -220,6 +252,17 @@ export default function ProductPage() {
           </div>
         </div>
       </div>
+
+      {others.length > 0 && (
+        <section className="pt-14 lg:pt-20">
+          <h2 className="title-2">{p.tryOnReady ? "Composez l'ensemble" : "À emporter aussi"}</h2>
+          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
+            {others.map((r) => (
+              <ProductCard key={r.id} p={r} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

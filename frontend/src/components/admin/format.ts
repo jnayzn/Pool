@@ -1,8 +1,8 @@
 import { ApiError } from "@/lib/api";
 import { MILLIMES_PER_TND, parseTnd, type Millimes } from "@/lib/money";
 
-const dateTimeFmt = new Intl.DateTimeFormat("fr-TN", { dateStyle: "short", timeStyle: "short" });
-const dateFmt = new Intl.DateTimeFormat("fr-TN", { dateStyle: "medium" });
+const dateTimeFmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const dateFmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" });
 
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";

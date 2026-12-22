@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { telemetry, waitEquipment } from "./helpers";
 
-const G = (k: string) => `/models/placeholders/goggles-${k}.glb`;
-const C = (k: string) => `/models/placeholders/cap-${k}.glb`;
+const G = (k: string) => `/models/aqua/goggles-${k}.glb`;
+const C = (k: string) => `/models/aqua/cap-${k}.glb`;
 
 test.describe("Cabine 3D", () => {
   test("R01 — depuis la fiche, rotation à la souris, zoom et remise à zéro", async ({ page }) => {
@@ -25,7 +25,9 @@ test.describe("Cabine 3D", () => {
     await page.click("[data-view=dos]");
     await expect.poll(async () => (await telemetry(page)).camera!.azimuthDeg).toBeGreaterThan(170);
     await expect.poll(async () => (await telemetry(page)).camera!.azimuthDeg).toBeLessThan(190);
-    expect((await telemetry(page)).visibleStrap).toBe("strap__cap-hydro");
+    const back = await telemetry(page);
+    expect(back.visibleStrap).toBe("strap__cap-hydro");
+    expect(back.strapTriangles).toBeGreaterThan(1000);
     await page.screenshot({ path: "test-results/r01-dos.png" });
     // Zoom par boutons puis réinitialisation
     const d0 = (await telemetry(page)).camera!.distance;
@@ -34,7 +36,7 @@ test.describe("Cabine 3D", () => {
     await page.getByRole("button", { name: "Réinitialiser la vue" }).click();
     await expect.poll(async () => {
       const c = (await telemetry(page)).camera!;
-      return Math.min(c.azimuthDeg, 360 - c.azimuthDeg) < 2 && Math.abs(c.distance - 1.0) < 0.02;
+      return Math.abs(c.azimuthDeg - before.azimuthDeg) < 2 && Math.abs(c.distance - before.distance) < 0.02;
     }).toBe(true);
   });
 
@@ -52,6 +54,8 @@ test.describe("Cabine 3D", () => {
         await waitEquipment(page, G(gk), C(ck));
         const t = await telemetry(page);
         expect(t.visibleStrap, `${gk} × ${ck}`).toBe(`strap__cap-${ck}`);
+        expect(t.strapTriangles, `${gk} × ${ck}`).toBeGreaterThan(1000);
+        expect(t.earsFolded).toBe(true);
         // La caméra n'a pas bougé lors du changement d'équipement
         expect(Math.round(t.camera!.azimuthDeg)).toBe(90);
         await page.screenshot({ path: `test-results/r02-${gk}-${ck}.png` });
@@ -60,7 +64,10 @@ test.describe("Cabine 3D", () => {
     // Retirer le bonnet conserve les lunettes ; la sangle « sans bonnet » est utilisée
     await page.getByTestId("remove-cap").click();
     await waitEquipment(page, G("racer"), null);
-    expect((await telemetry(page)).visibleStrap).toBe("strap__none");
+    const bare = await telemetry(page);
+    expect(bare.visibleStrap).toBe("strap__none");
+    expect(bare.strapTriangles).toBeGreaterThan(1000);
+    expect(bare.earsFolded).toBe(false);
   });
 
   test("R03 — réseau lent : seule la dernière sélection apparaît ; fichier absent : retour à la sélection valide", async ({ page }) => {

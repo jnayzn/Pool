@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useApi } from "@/hooks/useApi";
 import { useQuote } from "@/hooks/useQuote";
+import { Icon } from "@/components/ui/Icon";
 import { api, ApiError } from "@/lib/api";
 import type { GovernorateDto, OrderPublic, Quote } from "@/lib/apiTypes";
 import { formatTnd } from "@/lib/money";
@@ -66,8 +67,8 @@ export default function CheckoutPage() {
   if (lines.length === 0) {
     return (
       <div className="container-aqua py-20 text-center">
-        <p className="text-xl font-bold text-navy">Votre panier est vide.</p>
-        <Link to="/boutique" className="btn-primary mt-4">Retour à la boutique</Link>
+        <p className="title-2">Votre panier est vide</p>
+        <Link to="/boutique" className="btn-primary mt-6">Retour à la boutique</Link>
       </div>
     );
   }
@@ -85,7 +86,7 @@ export default function CheckoutPage() {
         aria-describedby={errors[key] ? `${key}-err` : undefined}
         {...props}
       />
-      {touched && errors[key] && <p id={`${key}-err`} className="mt-1 text-sm text-red-700">{errors[key]}</p>}
+      {touched && errors[key] && <p id={`${key}-err`} className="mt-1 text-[15px] text-[#a32222]">{errors[key]}</p>}
     </div>
   );
 
@@ -127,23 +128,23 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="container-aqua py-8">
-      <h1 className="text-3xl font-extrabold text-navy">Commande</h1>
+    <div className="container-aqua pt-8 lg:pt-12">
+      <h1 className="title-1">Commande</h1>
       {!me && (
-        <p className="mt-2 text-sm text-muted">
-          Commande sans compte. <Link to="/connexion?suite=/commande" className="font-semibold text-turquoise-600 hover:underline">Se connecter</Link> pour retrouver vos adresses.
+        <p className="mt-2 text-lg text-muted">
+          Aucun compte n'est nécessaire. <Link to="/connexion?suite=/commande" className="link">Se connecter</Link> pour retrouver vos adresses.
         </p>
       )}
-      <form onSubmit={submit} noValidate className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-4">
-          <fieldset className="card grid gap-4 p-5 sm:grid-cols-2">
-            <legend className="sr-only">Coordonnées</legend>
+      <form onSubmit={submit} noValidate className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_400px] lg:gap-16">
+        <div className="space-y-10">
+          <fieldset className="grid gap-5 sm:grid-cols-2">
+            <legend className="title-3 mb-4 !text-xl">Coordonnées</legend>
             <div className="sm:col-span-2">{field("fullName", "Nom complet", { autoComplete: "name" })}</div>
             {field("phone", "Téléphone", { autoComplete: "tel", inputMode: "tel", placeholder: "20 123 456" })}
             {field("email", "E-mail (facultatif)", { autoComplete: "email", type: "email" })}
           </fieldset>
-          <fieldset className="card grid gap-4 p-5 sm:grid-cols-2">
-            <legend className="sr-only">Adresse de livraison</legend>
+          <fieldset className="grid gap-5 sm:grid-cols-2">
+            <legend className="title-3 mb-4 !text-xl">Adresse de livraison</legend>
             {addresses && addresses.length > 1 && (
               <div className="sm:col-span-2">
                 <label className="label" htmlFor="saved-address">Adresse enregistrée</label>
@@ -151,85 +152,88 @@ export default function CheckoutPage() {
                   const a = addresses.find((x) => x.id === e.target.value);
                   if (a) setForm({ ...form, fullName: a.fullName, phone: a.phone, governorateCode: a.governorateCode, city: a.city, postalCode: a.postalCode, address: a.address });
                 }}>
-                  {addresses.map((a) => <option key={a.id} value={a.id}>{a.label} — {a.city}</option>)}
+                  {addresses.map((a) => <option key={a.id} value={a.id}>{a.label}, {a.city}</option>)}
                 </select>
               </div>
             )}
             <div>
               <label htmlFor="governorateCode" className="label">Gouvernorat</label>
               <select id="governorateCode" className="input" value={form.governorateCode} onChange={(e) => setForm({ ...form, governorateCode: e.target.value })} aria-invalid={touched && Boolean(errors.governorateCode)}>
-                <option value="">— Choisir —</option>
+                <option value="">Choisir…</option>
                 {governorates?.map((g) => (
                   <option key={g.code} value={g.code}>
-                    {g.name} {g.shippingFeeMillimes === null ? "(livraison non disponible)" : `— ${formatTnd(g.shippingFeeMillimes)}`}
+                    {g.name} {g.shippingFeeMillimes === null ? "(livraison non disponible)" : `(${formatTnd(g.shippingFeeMillimes)})`}
                   </option>
                 ))}
               </select>
-              {touched && errors.governorateCode && <p className="mt-1 text-sm text-red-700">{errors.governorateCode}</p>}
+              {touched && errors.governorateCode && <p className="mt-1 text-[15px] text-[#a32222]">{errors.governorateCode}</p>}
             </div>
             {field("city", "Ville", { autoComplete: "address-level2" })}
             {field("postalCode", "Code postal", { autoComplete: "postal-code", inputMode: "numeric", maxLength: 4 })}
             <div className="sm:col-span-2">{field("address", "Adresse", { autoComplete: "street-address" })}</div>
             {shippingBlocked && (
-              <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 sm:col-span-2" data-testid="shipping-blocked">
+              <p role="alert" className="rounded-[10px] bg-[#fdecec] p-4 text-[15px] text-[#8d1f1f] sm:col-span-2" data-testid="shipping-blocked">
                 Aucun tarif de livraison n'est encore configuré pour {gov?.name}. La commande ne peut pas être validée pour ce gouvernorat : contactez-nous ou choisissez une autre adresse.
               </p>
             )}
           </fieldset>
-          <div className="card p-5">
-            <p className="font-bold text-navy">Paiement</p>
-            <label className="mt-2 flex items-center gap-2 rounded-xl border-2 border-turquoise bg-turquoise-50 p-3">
-              <input type="radio" checked readOnly /> <span className="font-semibold">Paiement à la livraison</span> — en espèces, à la réception du colis.
+          <div>
+            <p className="title-3 !text-xl">Paiement</p>
+            <label className="mt-4 flex items-center gap-4 rounded-[12px] border-2 border-navy p-4">
+              <input type="radio" checked readOnly />
+              <span className="flex-1"><span className="block font-bold text-navy">Paiement à la livraison</span> En espèces, à la réception du colis.</span>
+              <Icon name="cash" className="h-7 w-7 text-turquoise-600" />
             </label>
-            <p className="mt-2 text-xs text-muted">Le paiement en ligne est prévu en extension ; il n'est pas encore proposé.</p>
+            <p className="mt-3 text-sm text-muted">Le paiement en ligne n'est pas encore proposé.</p>
           </div>
         </div>
 
-        <aside className="card h-fit p-5" aria-live="polite">
-          <p className="font-bold text-navy">Récapitulatif</p>
-          <ul className="mt-3 space-y-2 text-sm">
+        <aside className="h-fit rounded-[14px] bg-ice p-6 lg:sticky lg:top-24" aria-live="polite">
+          <p className="title-3 !text-xl">Votre commande</p>
+          <ul className="mt-4 space-y-3 text-[15px]">
             {(quote?.lines ?? []).map((l) => (
-              <li key={l.variantId} className="flex justify-between gap-2">
-                <span>{l.quantity} × {l.productName} <span className="text-muted">({l.variantLabel})</span></span>
-                <span className="font-semibold">{formatTnd(l.lineTotalMillimes)}</span>
+              <li key={l.variantId} className="flex items-center gap-3">
+                <img src={lines.find((x) => x.variantId === l.variantId)?.image ?? ""} alt="" className="photo h-14 w-14 shrink-0 rounded-[10px]" />
+                <span className="flex-1 leading-snug"><span className="font-bold text-navy">{l.productName}</span><span className="block text-muted">{l.variantLabel}, quantité {l.quantity}</span></span>
+                <span className="font-bold text-navy">{formatTnd(l.lineTotalMillimes)}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-5 flex gap-2">
             <label htmlFor="promo" className="sr-only">Code promo</label>
-            <input id="promo" className="input !py-1.5 text-sm" placeholder="Code promo" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} />
-            <button type="button" className="btn-ghost !px-3 !py-1.5 text-sm" onClick={() => setAppliedPromo(promo.trim() || null)}>Appliquer</button>
+            <input id="promo" className="input" placeholder="Code promo" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} />
+            <button type="button" className="btn-ghost !px-4" onClick={() => setAppliedPromo(promo.trim() || null)}>Appliquer</button>
           </div>
-          {quote?.errors.filter((e) => e.code.startsWith("PROMO")).map((e) => <p key={e.code} className="mt-1 text-xs text-red-700">{e.message}</p>)}
-          <dl className="mt-4 space-y-1.5 border-t border-navy/10 pt-3 text-sm">
+          {quote?.errors.filter((e) => e.code.startsWith("PROMO")).map((e) => <p key={e.code} className="mt-1.5 text-sm text-[#a32222]">{e.message}</p>)}
+          <dl className="mt-5 space-y-2 border-t border-navy/15 pt-4 text-[15px]">
             <div className="flex justify-between"><dt>Sous-total</dt><dd data-testid="checkout-subtotal">{quote ? formatTnd(quote.subtotalMillimes) : "…"}</dd></div>
-            {quote && quote.discountMillimes > 0 && <div className="flex justify-between text-emerald-700"><dt>Remise {quote.promo?.code}</dt><dd>−{formatTnd(quote.discountMillimes)}</dd></div>}
-            <div className="flex justify-between"><dt>Livraison</dt><dd data-testid="checkout-shipping">{quote?.shippingMillimes != null ? formatTnd(quote.shippingMillimes) : form.governorateCode ? "—" : "Choisissez un gouvernorat"}</dd></div>
-            <div className="flex justify-between border-t border-navy/10 pt-2 text-lg font-extrabold text-navy"><dt>Total à payer</dt><dd data-testid="checkout-total">{quote?.totalMillimes != null ? formatTnd(quote.totalMillimes) : "—"}</dd></div>
+            {quote && quote.discountMillimes > 0 && <div className="flex justify-between text-[#0f6b46]"><dt>Remise {quote.promo?.code}</dt><dd>−{formatTnd(quote.discountMillimes)}</dd></div>}
+            <div className="flex justify-between"><dt>Livraison</dt><dd data-testid="checkout-shipping">{quote?.shippingMillimes != null ? formatTnd(quote.shippingMillimes) : form.governorateCode ? "Non disponible" : "Selon le gouvernorat"}</dd></div>
+            <div className="flex justify-between border-t border-navy/15 pt-3 text-xl font-extrabold text-navy"><dt>Total à payer</dt><dd data-testid="checkout-total">{quote?.totalMillimes != null ? formatTnd(quote.totalMillimes) : "À calculer"}</dd></div>
           </dl>
-          {quote?.errors.filter((e) => !e.code.startsWith("PROMO")).map((e) => <p key={e.code} className="mt-2 text-sm text-red-700">{e.message}</p>)}
+          {quote?.errors.filter((e) => !e.code.startsWith("PROMO")).map((e) => <p key={e.code} className="mt-2 text-[15px] text-[#a32222]">{e.message}</p>)}
           {diff && (
-            <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <div role="alert" className="mt-3 rounded-[10px] border border-[#e5b94a] bg-[#fff7e0] p-4 text-[15px] text-[#5c4300]">
               <p className="font-bold">Votre panier a changé :</p>
               <ul className="list-inside list-disc">
                 {diff.lines.filter((l) => l.priceChanged || l.problem).map((l) => (
                   <li key={l.variantId}>{l.productName} : {l.problem ? (l.problem === "STOCK_INSUFFICIENT" ? `stock disponible ${l.available}` : "indisponible") : `${formatTnd(l.previousUnitPriceMillimes ?? 0)} → ${formatTnd(l.unitPriceMillimes)}`}</li>
                 ))}
               </ul>
-              <p className="mt-1">Nouveau total : {diff.totalMillimes != null ? formatTnd(diff.totalMillimes) : "—"}</p>
-              <button type="button" className="btn-primary mt-2 !py-1.5 text-sm" onClick={acceptDiff}>Accepter et revalider</button>
+              <p className="mt-1">Nouveau total : {diff.totalMillimes != null ? formatTnd(diff.totalMillimes) : "à calculer"}</p>
+              <button type="button" className="btn-primary mt-3" onClick={acceptDiff}>Accepter et revalider</button>
             </div>
           )}
-          {serverError && !diff && <p role="alert" className="mt-3 text-sm text-red-700">{serverError}</p>}
+          {serverError && !diff && <p role="alert" className="mt-3 text-[15px] text-[#a32222]">{serverError}</p>}
           <button
             type="submit"
-            className="btn-primary mt-4 w-full !py-3"
+            className="btn-primary mt-5 min-h-[52px] w-full !text-base"
             disabled={submitting || loading || shippingBlocked || !quote || quote.totalMillimes === null || Boolean(diff)}
             data-testid="place-order"
           >
             {submitting ? "Envoi…" : "Confirmer la commande"}
           </button>
-          <p className="mt-2 text-xs text-muted">En confirmant, vous acceptez les <Link to="/infos/conditions" className="underline">conditions de vente</Link>.</p>
+          <p className="mt-3 text-sm text-muted">En confirmant, vous acceptez les <Link to="/infos/conditions" className="underline">conditions de vente</Link>.</p>
         </aside>
       </form>
     </div>

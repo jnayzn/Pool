@@ -1,0 +1,125 @@
+{
+  "source": "assets3d (Blender), voir docs/REMPLACEMENT_MODELES.md",
+  "licences": {
+    "swimmer.glb": "Dérivé de « Infinite, 3D Head Scan » de Lee Perry-Smith (Infinite-Realities / Triplegangers), CC BY 3.0. Modifié : teinte, relief, proportions.",
+    "*": "Modèles d'équipement AQUA, propriété du projet."
+  },
+  "files": [
+    {
+      "file": "cap-dome.glb",
+      "bytes": 511644,
+      "sha256": "8bff8fae912a899451bfe6b9ecd6fc8a805f1d7fc815c365e14f87cad6d49895",
+      "triangles": 83844,
+      "nodes": [
+        "cap-dome"
+      ],
+      "materials": [
+        "shell",
+        "logo"
+      ]
+    },
+    {
+      "file": "cap-hydro.glb",
+      "bytes": 519712,
+      "sha256": "86f28efd6a6be98711c54a2893a471ef9e54f4350dddaf6d1c2477e8dd9228a8",
+      "triangles": 83844,
+      "nodes": [
+        "cap-hydro"
+      ],
+      "materials": [
+        "shell",
+        "logo"
+      ]
+    },
+    {
+      "file": "cap-lycra.glb",
+      "bytes": 487236,
+      "sha256": "d107cfbe55e3bd0fc273e8cd917eefc4c1e88b380f2001557b39e81360c3855a",
+      "triangles": 83844,
+      "nodes": [
+        "cap-lycra"
+      ],
+      "materials": [
+        "shell",
+        "logo"
+      ]
+    },
+    {
+      "file": "goggles-aero.glb",
+      "bytes": 402608,
+      "sha256": "c14542ba97a15d74b09b07ba29c9d0efc97bff5d99f78934f4b874ef05225d7e",
+      "triangles": 100428,
+      "nodes": [
+        "goggles-aero",
+        "strap__cap-dome",
+        "strap__cap-hydro",
+        "strap__cap-lycra",
+        "strap__none",
+        "root-aero"
+      ],
+      "materials": [
+        "frame",
+        "gasket",
+        "lens",
+        "strap",
+        "clip",
+        "logo"
+      ]
+    },
+    {
+      "file": "goggles-classic.glb",
+      "bytes": 350248,
+      "sha256": "5aee9d653926efc193475324d935280f112826f99782495fce83662808bf0bd5",
+      "triangles": 84492,
+      "nodes": [
+        "goggles-classic",
+        "strap__cap-dome",
+        "strap__cap-hydro",
+        "strap__cap-lycra",
+        "strap__none",
+        "root-classic"
+      ],
+      "materials": [
+        "frame",
+        "gasket",
+        "lens",
+        "strap",
+        "clip",
+        "logo"
+      ]
+    },
+    {
+      "file": "goggles-racer.glb",
+      "bytes": 422404,
+      "sha256": "dc83d1f441020a7e280986957dbf3610af4c472326ef6cf32485035748854843",
+      "triangles": 113852,
+      "nodes": [
+        "goggles-racer",
+        "strap__cap-dome",
+        "strap__cap-hydro",
+        "strap__cap-lycra",
+        "strap__none",
+        "root-racer"
+      ],
+      "materials": [
+        "frame",
+        "gasket",
+        "lens",
+        "strap",
+        "clip"
+      ]
+    },
+    {
+      "file": "swimmer.glb",
+      "bytes": 964632,
+      "sha256": "4e509ff130a2bb8fd86a5381a129675db5141cb286344f562beb6223ef02047e",
+      "triangles": 76544,
+      "nodes": [
+        "nageur"
+      ],
+      "materials": [
+        "skin"
+      ]
+    }
+  ]
+}

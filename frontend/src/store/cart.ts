@@ -54,7 +54,15 @@ export const useCart = create<CartState>()(
         })),
       clear: () => set({ lines: [] }),
     }),
-    { name: "aqua-cart-v1" },
+    {
+      name: "aqua-cart-v1",
+      version: 1,
+      // Les paniers enregistrés avant les photos pointaient vers des illustrations qui n'existent plus
+      migrate: (saved) => {
+        const { lines = [] } = (saved ?? {}) as Partial<CartState>;
+        return { lines: lines.map((l) => ({ ...l, image: l.image?.startsWith("/demo/") ? null : l.image })) } as CartState;
+      },
+    },
   ),
 );
 

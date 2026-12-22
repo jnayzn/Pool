@@ -16,7 +16,7 @@
    - un stock initial.
 
    Le stock se modifie ensuite **uniquement par ajustement motivé** (bouton « Ajuster le stock »). Chaque ajustement est inscrit au journal.
-4. **Images** : JPEG, PNG ou WebP, 5 Mo maximum ; la première image est l'image principale ; renseigner le texte alternatif.
+4. **Images** : JPEG, PNG ou WebP, 5 Mo maximum ; la première image est l'image principale, la deuxième apparaît au survol dans la boutique ; renseigner le texte alternatif. Préférer des photos **carrées**, 1000 px au moins, avec un fond clair homogène comme les photos de démonstration.
 5. Passer le statut à **En vente**. Le produit apparaît dans la boutique, la recherche et les filtres.
 
 ## Lunettes ou bonnet essayables en cabine 3D

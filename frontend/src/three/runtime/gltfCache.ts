@@ -1,3 +1,4 @@
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 /**
@@ -6,6 +7,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
  * - `release` libère géométries et textures d'un fichier qui n'est plus utilisé (mémoire GPU).
  */
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<GLTF>>();
 const listeners = new Map<string, Set<(p: number) => void>>();
 
@@ -60,8 +62,9 @@ export async function releaseGltf(url: string) {
   }
 }
 
-export function placeholderUrl(proceduralKey: string): string {
-  return `/models/placeholders/${proceduralKey.replace(":", "-")}.glb`;
+/** Modèle livré avec le site (atelier assets3d) à partir de sa clé, par exemple `goggles:aero`. */
+export function builtinUrl(key: string): string {
+  return `/models/aqua/${key.replace(":", "-")}.glb`;
 }
 
-export const SWIMMER_URL = "/models/placeholders/swimmer.glb";
+export const SWIMMER_URL = "/models/aqua/swimmer.glb";

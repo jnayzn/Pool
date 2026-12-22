@@ -64,6 +64,7 @@ def product_card(p):
         "compareAtMillimes": cheapest.compare_at_millimes,
         "colors": colors,
         "image": images[0].url if images else None,
+        "imageHover": images[1].url if len(images) > 1 else None,
         "tryOnReady": effective_try_on_ready(p, variants),
         "tryOnSlot": p.try_on_slot,
         "inStock": any(v.available > 0 for v in variants),

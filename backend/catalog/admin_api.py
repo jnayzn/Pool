@@ -156,7 +156,7 @@ class AdminProductListView(APIView):
     permission_classes = [IsAdminRole]
 
     def get(self, request):
-        qs = Product.objects.select_related("category", "brand").prefetch_related("variants")
+        qs = Product.objects.select_related("category", "brand").prefetch_related("variants", "images")
         st = request.query_params.get("status")
         if st:
             qs = qs.filter(status=st)
@@ -172,6 +172,7 @@ class AdminProductListView(APIView):
                 "category": {"id": p.category_id, "name": p.category.name},
                 "brand": {"id": p.brand_id, "name": p.brand.name},
                 "tryOnSlot": p.try_on_slot, "tryOnReady": p.try_on_ready,
+                "image": next((i.url for i in sorted(p.images.all(), key=lambda i: (i.sort, i.pk))), None),
                 "variantCount": len(active), "archivedVariantCount": len(variants) - len(active),
                 "priceFromMillimes": min((v.price_millimes for v in active), default=None),
                 "available": sum(v.available for v in active),

@@ -34,7 +34,7 @@ Réponse :
 ```json
 {"count": 12, "page": 1, "pageSize": 24,
  "results": [{"id","slug","name","shortDescription","category":{"slug","name"},"brand":{"slug","name"},
-   "priceFromMillimes":89000,"compareAtMillimes":null,"colors":[{"name","hex"}],"image":"/demo/x.svg",
+   "priceFromMillimes":89000,"compareAtMillimes":null,"colors":[{"name","hex"}],"image":"/images/produits/x.webp","imageHover":"/images/produits/x-porte.webp",
    "tryOnReady":true,"tryOnSlot":"goggles","inStock":true}],
  "facets": {"brands":[{"slug","name","count"}],"colors":[{"name","hex","count"}],"sizes":["S","M"],
    "price":{"min":15000,"max":189000}}}
@@ -60,8 +60,8 @@ Réponse :
 {"productId","productSlug","productName","slot":"goggles","modelId","modelName",
  "version":{"id","version":3,"kind":"procedural"|"glb","fileUrl":null|"/api/models/versions/ID/file","settings":FittingSettings},
  "proceduralKey":"goggles:aero"|null,"placeholder":true,
- "variants":[{"id","sku","colorName","colorHex","priceMillimes","compareAtMillimes","available"}],
- "thumbnail":"/demo/…svg"}
+ "variants":[{"image","id","sku","colorName","colorHex","priceMillimes","compareAtMillimes","available"}],
+ "thumbnail":"/images/produits/….webp"}
 ```
 `FittingSettings` (mètres, degrés) :
 ```json

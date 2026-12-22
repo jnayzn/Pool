@@ -1,76 +1,98 @@
 @import "tailwindcss";
 @import "@fontsource-variable/manrope";
 
+/*
+  AQUA : deux registres.
+  « Sur l'eau » (accueil, cabine) : images pleine largeur, commandes en pastilles.
+  « Au sec » (boutique, panier, compte) : blanc, angles doux de 10 px, aucune ombre décorative ; les photos portent la couleur.
+*/
 @theme {
   --font-sans: "Manrope Variable", Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-navy: #071b41;
-  --color-navy-700: #0d2a5c;
+  --color-navy-700: #12306a;
   --color-navy-500: #284a85;
   --color-turquoise: #00b8c4;
-  --color-turquoise-600: #00949e;
-  --color-turquoise-50: #e0f8fa;
+  --color-turquoise-600: #007a84;
+  --color-turquoise-50: #e3f7f9;
   --color-pool: #0099e6;
   --color-ice: #eaf8ff;
-  --color-ink: #0e1b33;
-  --color-muted: #5b6b86;
-  --radius-card: 1rem;
-  --shadow-soft: 0 8px 30px -12px rgb(7 27 65 / 0.25);
+  --color-photo: #dff0f5;
+  --color-ink: #16243d;
+  --color-muted: #52627d;
+  --color-line: #d7e3ea;
 }
 
 @layer base {
-  html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-white text-ink antialiased font-sans; }
-  :focus-visible { outline: 3px solid var(--color-turquoise); outline-offset: 2px; border-radius: 6px; }
+  html { -webkit-tap-highlight-color: transparent; scroll-padding-top: 5rem; }
+  body { @apply bg-white text-ink antialiased font-sans; font-feature-settings: "tnum" 1, "cv11" 1; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--color-turquoise); outline-offset: 2px; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-navy); width: 1.05rem; height: 1.05rem; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
 }
 
+@utility title-1 {
+  @apply text-navy;
+  font-size: clamp(1.9rem, 1.45rem + 1.7vw, 2.75rem);
+  font-weight: 780;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+}
+@utility title-2 {
+  @apply text-navy;
+  font-size: clamp(1.45rem, 1.2rem + 0.95vw, 2rem);
+  font-weight: 760;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+}
+@utility title-3 {
+  @apply text-lg text-navy;
+  font-weight: 740;
+  letter-spacing: -0.012em;
+}
+
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-5 py-2.5 text-[15px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45;
 }
 @utility btn-primary {
   @apply btn bg-navy text-white hover:bg-navy-700;
 }
 @utility btn-accent {
-  @apply btn bg-turquoise text-navy hover:bg-turquoise-600 hover:text-white;
+  @apply btn bg-turquoise text-navy hover:bg-[#2fcbd5];
 }
 @utility btn-ghost {
-  @apply btn border border-navy/15 text-navy hover:bg-ice;
+  @apply btn border border-line bg-white text-navy hover:border-navy/40;
+}
+@utility btn-water {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-7 py-3 text-base font-bold transition-colors;
+}
+@utility link {
+  @apply font-bold text-turquoise-600 underline decoration-turquoise/50 decoration-2 underline-offset-4 hover:decoration-turquoise;
 }
 @utility card {
-  @apply rounded-2xl bg-white shadow-[0_8px_30px_-12px_rgb(7_27_65/0.25)];
+  @apply rounded-[14px] border border-line bg-white;
+}
+@utility photo {
+  @apply bg-photo object-cover;
 }
 @utility input {
-  @apply w-full rounded-xl border border-navy/15 bg-white px-3.5 py-2.5 text-ink placeholder:text-muted/70 focus:border-turquoise focus:outline-none focus:ring-2 focus:ring-turquoise/30;
+  @apply w-full rounded-[10px] border border-[#b9cad6] bg-white px-3.5 py-2.5 text-ink placeholder:text-muted/80 focus:border-navy focus:outline-none focus:ring-3 focus:ring-turquoise/35;
 }
 @utility label {
-  @apply mb-1 block text-sm font-semibold text-navy;
+  @apply mb-1.5 block text-sm font-bold text-navy;
 }
 @utility chip {
-  @apply inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold text-navy shadow backdrop-blur;
+  @apply inline-flex items-center gap-1.5 rounded-full bg-white/92 px-3.5 py-2 text-sm font-bold text-navy backdrop-blur;
 }
 @utility container-aqua {
-  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-10;
 }
 
-/* Reflets aquatiques animés (bandeau d'accueil) */
-.water-surface {
-  background:
-    radial-gradient(120% 80% at 70% 10%, rgb(255 255 255 / 0.25), transparent 60%),
-    linear-gradient(180deg, #0aa9d6 0%, #0587c9 45%, #046aa8 100%);
-}
-.water-caustics {
-  background-image:
-    radial-gradient(closest-side, rgb(255 255 255 / 0.35), transparent),
-    radial-gradient(closest-side, rgb(255 255 255 / 0.25), transparent),
-    radial-gradient(closest-side, rgb(255 255 255 / 0.2), transparent);
-  background-size: 180px 120px, 260px 170px, 140px 210px;
-  background-position: 0 0, 60px 40px, 120px 90px;
-  mix-blend-mode: soft-light;
-  animation: caustics 14s linear infinite;
-}
-@keyframes caustics {
-  from { background-position: 0 0, 60px 40px, 120px 90px; }
-  to { background-position: 180px 120px, -200px 210px, 260px -120px; }
+/* Ligne d'eau : flotteurs de couloir, signature de la marque (pied de page et chargement). */
+@utility lane {
+  height: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='12'%3E%3Cpath d='M0 6h224' stroke='%23071b41' stroke-width='1.5'/%3E%3Cg fill='%2300b8c4'%3E%3Crect x='1' width='14' height='12' rx='5'/%3E%3Crect x='17' width='14' height='12' rx='5'/%3E%3Crect x='33' width='14' height='12' rx='5'/%3E%3Crect x='49' width='14' height='12' rx='5'/%3E%3Crect x='65' width='14' height='12' rx='5'/%3E%3Crect x='81' width='14' height='12' rx='5'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='%23c4d6df'%3E%3Crect x='97.5' y='.5' width='13' height='11' rx='4.5'/%3E%3Crect x='113.5' y='.5' width='13' height='11' rx='4.5'/%3E%3C/g%3E%3Cg fill='%230099e6'%3E%3Crect x='129' width='14' height='12' rx='5'/%3E%3Crect x='145' width='14' height='12' rx='5'/%3E%3Crect x='161' width='14' height='12' rx='5'/%3E%3Crect x='177' width='14' height='12' rx='5'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='%23c4d6df'%3E%3Crect x='193.5' y='.5' width='13' height='11' rx='4.5'/%3E%3Crect x='209.5' y='.5' width='13' height='11' rx='4.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-x;
 }

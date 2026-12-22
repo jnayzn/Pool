@@ -41,7 +41,7 @@ export default function AdminLayout() {
 
   if (!checked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ice/40" role="status">
+      <div className="flex min-h-screen items-center justify-center bg-[#f5fafc]" role="status">
         <div className="w-64 space-y-3">
           <Skeleton className="h-8 w-32" />
           <Skeleton className="h-4" />
@@ -54,7 +54,7 @@ export default function AdminLayout() {
 
   if (!me || me.role !== "admin") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-ice/40 px-4">
+      <main className="flex min-h-screen items-center justify-center bg-[#f5fafc] px-4">
         <div className="card max-w-md p-8 text-center">
           <Logo className="mx-auto h-10" />
           <h1 className="mt-6 text-xl font-extrabold text-navy">Accès réservé aux administrateurs</h1>
@@ -82,7 +82,7 @@ export default function AdminLayout() {
           to={item.to}
           end={item.end}
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+            `flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] font-bold transition-colors ${
               isActive ? "bg-turquoise text-navy" : "text-white/80 hover:bg-white/10 hover:text-white"
             }`
           }
@@ -95,7 +95,7 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-ice/40 lg:flex">
+    <div className="min-h-screen bg-[#f5fafc] lg:flex">
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">
         Aller au contenu
       </a>
@@ -126,7 +126,7 @@ export default function AdminLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-navy/10 bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-navy/10 bg-white px-4 py-3 sm:px-6">
           <button
             type="button"
             className="rounded-lg p-2 text-navy hover:bg-ice lg:hidden"

@@ -108,14 +108,14 @@ class Variant(models.Model):
     def label(self):
         parts = [self.color_name]
         if self.size:
-            parts.append(f"Taille {self.size}")
-        return " — ".join(parts)
+            parts.append(f"taille {self.size}")
+        return ", ".join(parts)
 
 
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
     variant = models.ForeignKey(Variant, null=True, blank=True, on_delete=models.SET_NULL, related_name="images")
-    # Fichier téléversé (MEDIA_ROOT public) ou URL statique (ex. /demo/x.svg du frontend).
+    # Fichier téléversé (MEDIA_ROOT public) ou URL statique (ex. /images/produits/x.webp du frontend).
     file = models.FileField(upload_to="products/", blank=True)
     external_url = models.CharField(max_length=500, blank=True)
     alt = models.CharField(max_length=200, blank=True)

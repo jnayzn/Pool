@@ -23,6 +23,8 @@ export interface ProductCard {
   compareAtMillimes: Millimes | null;
   colors: { name: string; hex: string }[];
   image: string | null;
+  /** Seconde photo (porté), affichée au survol. */
+  imageHover: string | null;
   tryOnReady: boolean;
   tryOnSlot: TryOnSlot | null;
   inStock: boolean;
@@ -131,7 +133,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  en_attente: "En attente (à la livraison)",
+  en_attente: "En attente",
   encaisse: "Encaissé",
   rembourse: "Remboursé",
   echec: "Échec",

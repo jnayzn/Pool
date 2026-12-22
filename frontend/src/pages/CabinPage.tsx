@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { TryOnViewer } from "@/components/tryon/TryOnViewer";
 import { Icon } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/Toast";
@@ -11,7 +11,7 @@ import { useApi } from "@/hooks/useApi";
 import { useCart } from "@/store/cart";
 import { useAuth } from "@/store/auth";
 import type { EquipSpec, LoadState } from "@/three/runtime/Equipment";
-import { placeholderUrl } from "@/three/runtime/gltfCache";
+import { builtinUrl } from "@/three/runtime/gltfCache";
 
 export interface Pick {
   itemId: string; // productId
@@ -21,7 +21,7 @@ export type Selection = Record<TryOnSlot, Pick | null>;
 
 export function itemUrl(item: TryOnItem): string {
   if (item.version.fileUrl) return item.version.fileUrl;
-  if (item.proceduralKey) return placeholderUrl(item.proceduralKey);
+  if (item.proceduralKey) return builtinUrl(item.proceduralKey);
   return "";
 }
 
@@ -91,7 +91,7 @@ export default function CabinPage() {
     else next.delete("lunettes");
     if (selection.cap) next.set("bonnet", String(selection.cap.variantId));
     else next.delete("bonnet");
-    if (next.toString() !== params.toString()) setParams(next, { replace: true });
+    if (next.toString() !== params.toString()) setParams(next, { replace: true, preventScrollReset: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection, catalog]);
 
@@ -161,7 +161,7 @@ export default function CabinPage() {
         productSlug: item.productSlug,
         productName: item.productName,
         variantLabel: variant.colorName,
-        image: `/demo/${variant.sku.toLowerCase()}.svg`,
+        image: variant.image,
         unitPriceMillimes: variant.priceMillimes,
       }));
     if (lines.length === 0) return;
@@ -206,9 +206,9 @@ export default function CabinPage() {
       {[g, c].map((x, i) =>
         x ? (
           <figure key={i} className="card p-3">
-            <img src={`/demo/${x.variant.sku.toLowerCase()}.svg`} alt={`${x.item.productName} ${x.variant.colorName}`} className="aspect-square w-full rounded-xl bg-ice object-contain" />
+            <img src={x.variant.image ?? ""} alt={`${x.item.productName} ${x.variant.colorName}`} className="photo aspect-square w-full rounded-[10px]" />
             <figcaption className="mt-2 text-sm font-semibold text-navy">
-              {x.item.productName} · {x.variant.colorName}
+              {x.item.productName}, {x.variant.colorName.toLowerCase()}
               <span className="block text-muted">{formatTnd(x.variant.priceMillimes)}</span>
             </figcaption>
           </figure>
@@ -217,24 +217,22 @@ export default function CabinPage() {
     </div>
   );
 
-  const placeholder = Boolean(g?.item.placeholder || c?.item.placeholder || (!g && !c));
-
   return (
-    <div className="lg:flex lg:h-[calc(100dvh-4rem)]">
-      <section className="h-[58vh] min-h-[340px] lg:h-full lg:w-[60%]" aria-label="Nageur en 3D">
-        <TryOnViewer className="h-full w-full" goggles={gogglesSpec} cap={capSpec} placeholder={placeholder} fallback={fallbackGallery} onEquipState={onEquipState} />
+    <div className="lg:flex lg:h-[calc(100dvh-72px-var(--bandeau,0px))]">
+      <section className="h-[56svh] min-h-[340px] lg:h-full lg:w-[60%]" aria-label="Nageur en 3D">
+        <TryOnViewer className="h-full w-full" goggles={gogglesSpec} cap={capSpec} fallback={fallbackGallery} onEquipState={onEquipState} />
       </section>
 
-      <section className="overflow-y-auto bg-white lg:w-[40%]" aria-labelledby="cabine-titre">
-        <div className="mx-auto max-w-xl px-4 py-5 sm:px-6 lg:py-7">
-          <h1 id="cabine-titre" className="text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
+      <section className="flex flex-col bg-white lg:w-[40%]" aria-labelledby="cabine-titre">
+        <div className="mx-auto w-full max-w-[600px] px-4 py-6 sm:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-10">
+          <h1 id="cabine-titre" className="title-2 lg:!text-[2rem]">
             Cabine d'essayage 3D
           </h1>
           {failedSlot && (
-            <div role="alert" className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <div role="alert" className="mt-3 flex items-center justify-between gap-3 rounded-[10px] border border-[#e5b94a] bg-[#fff7e0] p-3.5 text-[15px] text-[#5c4300]">
               <span>Le modèle n'a pas pu être chargé. La dernière sélection valide est conservée.</span>
               <button
-                className="btn-ghost !px-3 !py-1 text-sm"
+                className="btn-ghost shrink-0 !px-4"
                 onClick={() => {
                   const retry = attempted.current[failedSlot];
                   reverting.current[failedSlot] = false;
@@ -250,7 +248,7 @@ export default function CabinPage() {
           {!catalog ? (
             <div className="mt-6 space-y-4" aria-busy="true">
               {[0, 1].map((i) => (
-                <div key={i} className="h-36 animate-pulse rounded-2xl bg-ice" />
+                <div key={i} className="h-40 animate-pulse rounded-[14px] bg-photo" />
               ))}
             </div>
           ) : (
@@ -276,34 +274,36 @@ export default function CabinPage() {
                 onRemove={() => removeSlot("cap")}
               />
 
-              <div className="mt-5 border-t border-navy/10 pt-4">
-                <div className="flex items-baseline justify-between" aria-live="polite">
-                  <span className="text-xl font-extrabold text-navy">Total</span>
-                  <span className="text-2xl font-extrabold text-navy" data-testid="tryon-total">{formatTnd(total)}</span>
-                </div>
-                <p className="mt-1 text-xs text-muted">Hors frais de livraison, calculés selon votre gouvernorat. Prix vérifiés à la commande.</p>
-                {outOfStock.length > 0 && (
-                  <p className="mt-2 text-sm font-semibold text-red-700">
-                    {outOfStock.map((x) => `${x!.item.productName} ${x!.variant.colorName}`).join(", ")} : en rupture de stock.
-                  </p>
-                )}
-                <button className="btn-primary mt-4 w-full !py-3.5 text-lg" onClick={addToCart} disabled={(!g && !c) || outOfStock.length > 0} data-testid="add-set-to-cart">
-                  <Icon name="cart" className="h-6 w-6" /> Ajouter au panier
-                </button>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button className="btn-ghost flex-1 text-sm" onClick={saveConfig} disabled={!g && !c}>
-                    <Icon name="save" className="h-4 w-4" /> Enregistrer la configuration
-                  </button>
-                  <Link to="/boutique" className="btn-ghost flex-1 text-sm">Voir toute la boutique</Link>
-                </div>
-                <p className="mt-4 rounded-xl bg-ice p-3 text-xs leading-relaxed text-navy/80">
-                  <Icon name="info" className="mr-1 inline h-4 w-4 align-text-bottom" />
-                  L'aperçu sur un nageur type ne garantit ni la taille ni l'étanchéité sur votre visage.
-                </p>
-              </div>
+              <p className="mt-6 text-sm leading-relaxed text-muted">
+                L'aperçu sur un nageur type ne garantit ni la taille ni l'étanchéité sur votre visage.
+              </p>
             </>
           )}
         </div>
+        {catalog && (
+          <div className="mx-auto w-full max-w-[600px] px-4 pb-6 sm:px-6 lg:px-10">
+            <div className="border-t border-line pt-4">
+              <div className="flex items-baseline justify-between" aria-live="polite">
+                <span className="title-2 !text-2xl">Total</span>
+                <span className="text-[1.75rem] font-extrabold tracking-tight text-navy" data-testid="tryon-total">{formatTnd(total)}</span>
+              </div>
+              <p className="text-sm text-muted">Hors livraison, calculée selon votre gouvernorat.</p>
+              {outOfStock.length > 0 && (
+                  <p className="mt-2 text-[15px] font-bold text-[#a32222]">
+                    {outOfStock.map((x) => `${x!.item.productName} ${x!.variant.colorName}`).join(", ")} : en rupture de stock.
+                  </p>
+                )}
+              <div className="mt-4 flex gap-3">
+                <button className="btn-primary min-h-14 flex-1 !text-lg" onClick={addToCart} disabled={(!g && !c) || outOfStock.length > 0} data-testid="add-set-to-cart">
+                  <Icon name="cart" className="h-6 w-6" /> Ajouter au panier
+                </button>
+                <button className="btn-ghost w-14 !px-0" onClick={saveConfig} disabled={!g && !c} aria-label="Enregistrer cet ensemble" title="Enregistrer cet ensemble">
+                  <Icon name="heart" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -331,16 +331,16 @@ function SlotPicker({
   const selectedItem = items.find((i) => i.productId === pick?.itemId) ?? null;
   const selectedVariant = selectedItem?.variants.find((v) => v.id === pick?.variantId) ?? null;
   return (
-    <fieldset className="mt-5" data-testid={`slot-${slot}`}>
+    <fieldset className="mt-6" data-testid={`slot-${slot}`}>
       <div className="flex items-center justify-between">
-        <legend className="text-lg font-bold text-navy">{title}</legend>
+        <legend className="title-3">{title}</legend>
         {pick && (
-          <button type="button" className="text-sm font-semibold text-turquoise-600 hover:underline" onClick={onRemove} data-testid={`remove-${slot}`}>
+          <button type="button" className="link text-sm" onClick={onRemove} data-testid={`remove-${slot}`}>
             Retirer
           </button>
         )}
       </div>
-      <div className="mt-2 grid grid-cols-3 gap-2.5" role="radiogroup" aria-label={title}>
+      <div className="mt-3 grid grid-cols-3 gap-3" role="radiogroup" aria-label={title}>
         {items.map((item) => {
           const active = item.productId === pick?.itemId;
           const disabled = isDisabled(item);
@@ -351,49 +351,49 @@ function SlotPicker({
               type="button"
               role="radio"
               aria-checked={active}
+              aria-label={`${item.productName}, ${formatTnd(v.priceMillimes)}`}
               disabled={disabled}
               onClick={() => onChoose(slot, item)}
-              className={`relative rounded-2xl border-2 bg-ice/60 p-1.5 text-left transition hover:border-turquoise/60 disabled:opacity-40 ${active ? "border-turquoise bg-turquoise-50" : "border-transparent"}`}
-              title={disabled ? "Combinaison non validée avec l'autre équipement" : `${item.productName} — ${formatTnd(v.priceMillimes)}`}
+              className={`relative overflow-hidden rounded-[12px] bg-photo outline-2 transition-[outline-color] disabled:opacity-40 ${active ? "outline-turquoise" : "outline-transparent hover:outline-line"}`}
+              title={disabled ? "Combinaison non validée avec l'autre équipement" : item.productName}
               data-testid={`pick-${item.productSlug}`}
             >
+              {v.image && <img src={v.image} alt="" className="aspect-square w-full object-cover sm:aspect-[5/4]" />}
               {active && (
-                <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-turquoise text-white">
-                  <Icon name="check" className="h-3.5 w-3.5" />
+                <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-turquoise text-navy">
+                  <Icon name="check" className="h-4 w-4" />
                 </span>
               )}
-              <img src={`/demo/${v.sku.toLowerCase()}.svg`} alt="" className="aspect-[4/3] w-full object-contain" />
-              <span className="mt-1 block truncate px-0.5 text-xs font-semibold text-navy">{item.productName}</span>
-              <span className="block px-0.5 text-xs text-muted">{formatTnd(v.priceMillimes)}</span>
             </button>
           );
         })}
       </div>
-      <div className="mt-2 flex min-h-7 items-center justify-between text-sm">
-        <span className="font-semibold text-navy" data-testid={`label-${slot}`}>
-          {selectedItem && selectedVariant ? `${selectedItem.productName} · ${selectedVariant.colorName}` : "Aucun article"}
-          {loading && <span className="ml-2 text-xs font-normal text-muted">chargement…</span>}
+      <div className="mt-3 flex min-h-7 items-center justify-between gap-3">
+        <span className="font-bold text-navy" data-testid={`label-${slot}`}>
+          {selectedItem && selectedVariant ? `${selectedItem.productName}, ${selectedVariant.colorName.toLowerCase()}` : "Aucun article"}
+          {loading && <span className="ml-2 text-sm font-normal text-muted">Chargement…</span>}
         </span>
-        <span className="font-bold text-navy">{selectedVariant ? formatTnd(selectedVariant.priceMillimes) : "—"}</span>
+        {selectedVariant && <span className="font-bold text-navy">{formatTnd(selectedVariant.priceMillimes)}</span>}
       </div>
       {selectedItem && (
-        <div className="mt-1.5 flex flex-wrap gap-2" role="radiogroup" aria-label={`Couleurs ${selectedItem.productName}`}>
+        <div className="mt-2 flex flex-wrap gap-3 pl-0.5" role="radiogroup" aria-label={`Couleurs ${selectedItem.productName}`}>
           {selectedItem.variants.map((v) => {
             const on = v.id === selectedVariant?.id;
+            const out = v.available <= 0;
             return (
               <button
                 key={v.id}
                 type="button"
                 role="radio"
                 aria-checked={on}
+                aria-label={out ? `${v.colorName}, rupture de stock` : v.colorName}
+                title={out ? `${v.colorName} (rupture de stock)` : v.colorName}
                 onClick={() => onChoose(slot, selectedItem, v)}
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${on ? "border-navy bg-navy text-white" : "border-navy/15 text-navy hover:bg-ice"}`}
+                className={`relative h-9 w-9 overflow-hidden rounded-full border-2 border-white outline-2 ${on ? "outline-navy" : "outline-line hover:outline-navy/50"}`}
+                style={{ background: v.colorHex }}
                 data-testid={`color-${v.sku}`}
               >
-                <span className="h-3.5 w-3.5 rounded-full border border-black/10" style={{ background: v.colorHex }} aria-hidden />
-                {v.colorName}
-                {on && <Icon name="check" className="h-3 w-3" />}
-                {v.available <= 0 && <span className="font-normal opacity-80">(rupture)</span>}
+                {out && <span className="absolute left-1/2 top-[-4px] h-[130%] w-[2px] rotate-45 bg-white shadow-[0_0_0_1px_#071b41]" aria-hidden />}
               </button>
             );
           })}

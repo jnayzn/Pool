@@ -7,14 +7,14 @@ import { useApi } from "@/hooks/useApi";
 import { api, ApiError } from "@/lib/api";
 import type { AnchorName, FittingSettings, MaterialSetting, TryOnCatalog, Vec3 } from "@/lib/types";
 import type { EquipSpec } from "@/three/runtime/Equipment";
-import { placeholderUrl } from "@/three/runtime/gltfCache";
+import { builtinUrl } from "@/three/runtime/gltfCache";
 import { StudioGizmo, StudioProbe, type GizmoMode, type StudioProbeApi } from "@/three/runtime/StudioHelpers";
-import { ANCHORS } from "@/three/swimmer/anatomy";
+import { ANCHORS } from "@/three/anchors";
 import type { PenetrationReport } from "@/three/clearance";
 import { itemUrl } from "@/pages/CabinPage";
 import { SLOT_LABEL, type StudioModel, type StudioVersion } from "./StudioListPage";
 
-const DEFAULT_SLOTS = { goggles: ["frame", "lens", "gasket", "strap"], cap: ["shell", "inner", "logo"] } as const;
+const DEFAULT_SLOTS = { goggles: ["frame", "lens", "gasket", "strap", "clip", "logo"], cap: ["shell", "inner", "logo"] } as const;
 const STATUS_LABEL = { draft: "Brouillon", published: "Publiée", archived: "Archivée" } as const;
 const DEG = 180 / Math.PI;
 
@@ -95,7 +95,7 @@ export default function StudioEditorPage() {
   const partners = model ? (model.slot === "goggles" ? catalog?.caps : catalog?.goggles) ?? [] : [];
   const partner = partners.find((p) => String(p.productId) === partnerId) ?? null;
 
-  const url = version ? version.fileUrl ?? (version.proceduralKey ? placeholderUrl(version.proceduralKey) : model?.proceduralKey ? placeholderUrl(model.proceduralKey) : "") : "";
+  const url = version ? version.fileUrl ?? (version.proceduralKey ? builtinUrl(version.proceduralKey) : model?.proceduralKey ? builtinUrl(model.proceduralKey) : "") : "";
   const editedSpec: EquipSpec | null =
     model && version && settings && url
       ? { slot: model.slot, id: `studio-${version.id}`, url, settings, tintHex: tint || null, capKey: model.slot === "goggles" ? partner?.proceduralKey ?? null : null }
@@ -192,8 +192,8 @@ export default function StudioEditorPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link to="/admin/studio" className="text-sm text-muted hover:underline">← AQUA 3D Studio</Link>
-          <h1 className="text-2xl font-extrabold text-navy">{model.name} <span className="text-base font-semibold text-muted">· {SLOT_LABEL[model.slot]}</span></h1>
+          <Link to="/admin/studio" className="inline-flex items-center gap-1 text-[15px] font-bold text-navy hover:underline"><Icon name="chevron" className="h-4 w-4 rotate-180" /> AQUA 3D Studio</Link>
+          <h1 className="title-2 mt-1">{model.name} <span className="text-base font-semibold tracking-normal text-muted">{SLOT_LABEL[model.slot]}</span></h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <button className={`btn-ghost !py-1.5 text-sm ${device === "desktop" ? "!bg-navy !text-white" : ""}`} onClick={() => setDevice("desktop")}>Ordinateur</button>
@@ -204,7 +204,7 @@ export default function StudioEditorPage() {
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <div className="flex justify-center rounded-2xl bg-navy/5 p-2">
           <div className={device === "mobile" ? "h-[700px] w-[390px] overflow-hidden rounded-[2rem] border-8 border-navy" : "h-[640px] w-full overflow-hidden rounded-xl"}>
-            <TryOnViewer className="h-full w-full" goggles={goggles} cap={cap} placeholder={version?.kind === "procedural"} fallback={<p className="p-4">WebGL requis pour le studio.</p>}>
+            <TryOnViewer className="h-full w-full" goggles={goggles} cap={cap} fallback={<p className="p-4">WebGL requis pour le studio.</p>}>
               <StudioGizmo
                 slot={model.slot}
                 mode={mode}
@@ -232,7 +232,7 @@ export default function StudioEditorPage() {
               {versions.map((v) => (
                 <li key={v.id}>
                   <button className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left ${v.id === versionId ? "bg-turquoise-50" : "hover:bg-ice"}`} onClick={() => setVersionId(v.id)} data-testid={`version-${v.version}`}>
-                    <span>v{v.version} · {v.kind === "glb" ? "GLB" : "temporaire"}{v.simulated ? " · simulation IA" : ""}</span>
+                    <span>v{v.version}, {v.kind === "glb" ? "GLB importé" : "livré avec le site"}{v.simulated ? " (simulation IA)" : ""}</span>
                     <span className={`rounded-full px-2 text-xs font-bold ${v.status === "published" ? "bg-emerald-100 text-emerald-800" : v.status === "draft" ? "bg-amber-100 text-amber-800" : "bg-navy/10 text-navy"}`}>{STATUS_LABEL[v.status]}</span>
                   </button>
                 </li>
@@ -245,7 +245,7 @@ export default function StudioEditorPage() {
                 {version.status === "archived" && <button className="btn-ghost !py-1.5 text-sm" onClick={() => action(`/api/admin/model-versions/${version.id}/restore`, `v${version.version} restaurée avec ses réglages.`)} data-testid="restore">Restaurer</button>}
               </div>
             )}
-            {version && <p className="mt-2 text-xs text-muted">Licence : {version.license || "—"}{version.sha256 ? ` · empreinte ${version.sha256.slice(0, 12)}…` : ""}</p>}
+            {version && <p className="mt-2 text-xs text-muted">Licence : {version.license || "non renseignée"}{version.sha256 ? `, empreinte ${version.sha256.slice(0, 12)}…` : ""}</p>}
           </section>
 
           <section className="card p-4">
@@ -323,7 +323,7 @@ export default function StudioEditorPage() {
             <label className="mt-2 block text-xs font-semibold text-navy">
               Porter avec
               <select className="input !py-1 text-sm" value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
-                <option value="">— rien —</option>
+                <option value="">Rien</option>
                 {partners.map((p) => <option key={p.productId} value={String(p.productId)}>{p.productName}</option>)}
               </select>
             </label>

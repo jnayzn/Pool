@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { AuthFrame } from "@/components/layout/AuthFrame";
 import { useAuth } from "@/store/auth";
 
 /** N'accepte qu'un chemin interne comme destination après connexion (pas de redirection ouverte). */
@@ -28,16 +29,16 @@ export default function LoginPage() {
     }
   };
   return (
-    <div className="container-aqua max-w-md py-12">
-      <h1 className="text-3xl font-extrabold text-navy">Connexion</h1>
-      <form onSubmit={submit} className="card mt-6 space-y-4 p-6">
+    <AuthFrame>
+      <h1 className="title-1">Connexion</h1>
+      <form onSubmit={submit} className="mt-8 space-y-5">
         <div><label className="label" htmlFor="email">E-mail</label><input id="email" type="email" autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
         <div><label className="label" htmlFor="password">Mot de passe</label><input id="password" type="password" autoComplete="current-password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <button className="btn-primary w-full" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
-        <p className="text-center text-sm">Pas de compte ? <Link to="/inscription" className="font-semibold text-turquoise-600 hover:underline">Créer un compte</Link></p>
+        {error && <p role="alert" className="text-[15px] text-[#a32222]">{error}</p>}
+        <button className="btn-primary min-h-[52px] w-full !text-base" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
+        <p className="text-[15px]">Pas de compte ? <Link to="/inscription" className="link">Créer un compte</Link></p>
       </form>
-      <p className="mt-4 text-center text-sm text-muted">Vous pouvez aussi commander sans compte.</p>
-    </div>
+      <p className="mt-3 text-[15px] text-muted">Vous pouvez aussi commander sans compte.</p>
+    </AuthFrame>
   );
 }

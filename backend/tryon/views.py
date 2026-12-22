@@ -47,6 +47,7 @@ class TryOnCatalogView(APIView):
             .filter(product__status=Product.STATUS_ACTIVE, product__try_on_ready=True,
                     model__isnull=False, model__published_version__isnull=False)
             .select_related("product", "model", "model__published_version")
+            .prefetch_related("images", "product__images")
             .order_by("product__pk", "sort", "pk")  # ordre de création : le premier article est celui proposé par défaut en cabine
         )
         items = {}
@@ -66,12 +67,16 @@ class TryOnCatalogView(APIView):
                     "proceduralKey": (version.procedural_key or model.procedural_key) if version.kind == "procedural" else None,
                     "placeholder": version.kind == "procedural",
                     "variants": [],
-                    "thumbnail": f"/demo/{v.sku.lower()}.svg",
+                    "thumbnail": None,
                 }
+            photo = next((i.url for i in (*v.images.all(), *v.product.images.all())), None)
             items[key]["variants"].append({
+                "image": photo,
                 "id": v.pk, "sku": v.sku, "colorName": v.color_name, "colorHex": v.color_hex,
                 "priceMillimes": v.price_millimes, "compareAtMillimes": v.compare_at_millimes, "available": v.available,
             })
+        for item in items.values():
+            item["thumbnail"] = item["variants"][0]["image"]
         goggles = [i for i in items.values() if i["slot"] == "goggles"]
         caps = [i for i in items.values() if i["slot"] == "cap"]
         swimmer = Swimmer.objects.order_by("pk").first()

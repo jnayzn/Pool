@@ -10,7 +10,8 @@ Contrôles :
 - comptages (meshes, primitives, matériaux, textures, images) et estimation des triangles
   (indices/3, sinon POSITION/3 ; bandes et éventails : n-2) ;
 - refus au-delà d'un nombre de triangles configurable ;
-- types MIME des images embarquées.
+- types MIME des images embarquées ;
+- compressions : meshopt acceptée, Draco et KTX2 refusées (la cabine n'a pas leur décodeur).
 
 Les messages d'erreur sont en français et indiquent quoi corriger.
 """
@@ -23,7 +24,16 @@ from dataclasses import dataclass, field
 GLB_MAGIC = b"glTF"
 CHUNK_JSON = 0x4E4F534A
 CHUNK_BIN = 0x004E4942
-ALLOWED_IMAGE_MIME = {"image/png", "image/jpeg", "image/webp", "image/ktx2"}
+ALLOWED_IMAGE_MIME = {"image/png", "image/jpeg", "image/webp"}
+MESHOPT = "EXT_meshopt_compression"
+# Extensions « requises » que la cabine sait lire (GLTFLoader + décodeur meshopt)
+SUPPORTED_EXTENSIONS = {MESHOPT, "KHR_mesh_quantization", "EXT_texture_webp", "KHR_texture_transform", "KHR_materials_unlit"}
+# Compressions qui exigent un décodeur que la cabine n'embarque pas : le modèle ne s'afficherait pas
+UNSUPPORTED_COMPRESSIONS = {
+    "KHR_draco_mesh_compression": "compression Draco",
+    "KHR_texture_basisu": "textures KTX2/Basis",
+}
+MAX_DECODED_BYTES = 128 * 1024 * 1024
 
 
 @dataclass
@@ -165,7 +175,12 @@ def validate_glb(data: bytes, max_bytes: int = 15 * 1024 * 1024, max_triangles: 
                 "exportez en .glb avec toutes les données embarquées."
             )
         if uri is None:
-            if i != 0:
+            meshopt = (buf.get("extensions") or {}).get(MESHOPT) if isinstance(buf.get("extensions"), dict) else None
+            if i != 0 and isinstance(meshopt, dict) and meshopt.get("fallback") is True:
+                # Buffer « de secours » de la compression meshopt : volontairement vide, il annonce la taille décompressée
+                if not isinstance(buf.get("byteLength"), int) or not 0 <= buf["byteLength"] <= MAX_DECODED_BYTES:
+                    report.error(f"buffers[{i}] : taille décompressée invalide ou supérieure à {_mb(MAX_DECODED_BYTES)}.")
+            elif i != 0:
                 report.error(f"buffers[{i}] sans URI : seul le premier buffer peut pointer vers le bloc BIN.")
             elif bin_chunk is None:
                 report.error("buffers[0] attend un bloc BIN, absent du fichier. Réexportez le modèle.")
@@ -233,7 +248,8 @@ def validate_glb(data: bytes, max_bytes: int = 15 * 1024 * 1024, max_triangles: 
             pos_idx = attrs.get("POSITION")
             if isinstance(pos_idx, int) and 0 <= pos_idx < len(accessors) and isinstance(accessors[pos_idx], dict):
                 acc = accessors[pos_idx]
-                if isinstance(acc.get("min"), list) and isinstance(acc.get("max"), list) and len(acc["min"]) == 3 == len(acc["max"]):
+                # Coordonnées quantifiées : min/max ne sont pas en mètres, on ne les affiche pas
+                if acc.get("componentType") == 5126 and isinstance(acc.get("min"), list) and isinstance(acc.get("max"), list) and len(acc["min"]) == 3 == len(acc["max"]):
                     for k in range(3):
                         lo, hi = acc["min"][k], acc["max"][k]
                         if isinstance(lo, (int, float)) and isinstance(hi, (int, float)):
@@ -270,7 +286,13 @@ def validate_glb(data: bytes, max_bytes: int = 15 * 1024 * 1024, max_triangles: 
             "Simplifiez le maillage (modificateur Decimate dans Blender par exemple)."
         )
     for ext in report.stats["extensionsRequired"]:
-        report.warnings.append(f"Extension requise « {ext} » : vérifiez qu'elle est prise en charge par la cabine.")
+        if isinstance(ext, str) and ext in UNSUPPORTED_COMPRESSIONS:
+            report.error(
+                f"{UNSUPPORTED_COMPRESSIONS[ext]} ({ext}) non prise en charge par la cabine. "
+                "Réexportez sans cette compression, ou avec la compression meshopt et des textures WebP."
+            )
+        elif ext not in SUPPORTED_EXTENSIONS:
+            report.warnings.append(f"Extension requise « {ext} » : vérifiez qu'elle est prise en charge par la cabine.")
     return report
 
 

@@ -125,11 +125,11 @@ Image `python:3.13-slim`, utilisateur non root `aqua`, `collectstatic` au build,
 ## Ce qui est simulé ou incomplet (à lire avant toute mise en ligne)
 
 - **Données de démonstration** : produits, prix, marques et frais de port sont **fictifs**.
-- **Modèles 3D** : les 6 modèles livrés sont des **placeholders procéduraux** (`kind = procedural`, aucun fichier GLB) ;
-  la cabine affiche `placeholder: true`.
+- **Modèles 3D** : les 6 modèles livrés avec le site ont `kind = procedural` : leur fichier GLB est servi par le frontend
+  (`/models/aqua/`), pas par l'API. Ils illustrent des produits fictifs, d'où `placeholder: true` dans l'API.
 - **Génération 3D par IA** : seul `SimulationProvider` fonctionne. Il fait avancer une progression factice (+25 % à
-  chaque consultation ou toutes les 2 s) et, à la fin, crée un **brouillon procédural** réutilisant un placeholder
-  existant, explicitement marqué « SIMULATION » (`simulated = true`). **Aucun modèle n'est généré, aucune photo n'est
+  chaque consultation ou toutes les 2 s) et, à la fin, crée un **brouillon** réutilisant un modèle livré avec
+  le site, explicitement marqué « SIMULATION » (`simulated = true`). **Aucun modèle n'est généré, aucune photo n'est
   envoyée.** `MeshyProvider` et `TripoProvider` ne sont que des **squelettes** : ils lèvent `NotConfigured` sans clé API
   et `AQUA_AI_ALLOW_SPEND=true`, et même configurés leurs appels HTTP sont des `TODO` non implémentés (documentation
   officielle non vérifiée depuis l'environnement de développement). Si un fournisseur réel est demandé sans être

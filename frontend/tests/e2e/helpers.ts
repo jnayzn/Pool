@@ -7,6 +7,8 @@ export interface Telemetry {
   camera?: { azimuthDeg: number; polarDeg: number; distance: number };
   equipment?: { goggles: string | null; cap: string | null };
   visibleStrap?: string | null;
+  strapTriangles?: number;
+  earsFolded?: boolean;
   fps?: number;
 }
 

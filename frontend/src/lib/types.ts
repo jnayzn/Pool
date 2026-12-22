@@ -118,7 +118,7 @@ export interface Model3D {
   name: string;
   slot: TryOnSlot;
   kind: ModelKind;
-  /** Clé du modèle temporaire procédural (ex. "goggles:aero"). */
+  /** Clé du modèle livré avec le site (ex. "goggles:aero"). */
   proceduralKey: string | null;
   publishedVersionId: string | null;
   createdAt: string;
@@ -129,7 +129,7 @@ export interface ModelVersion {
   modelId: string;
   version: number;
   kind: ModelKind;
-  /** Chemin du fichier GLB stocké (null pour un modèle procédural). */
+  /** Chemin du fichier GLB stocké (null pour un modèle livré avec le site). */
   filePath: string | null;
   fileSha256: string | null;
   fileSize: number | null;
@@ -155,6 +155,8 @@ export interface Compatibility {
 export interface TryOnVariant
   extends Pick<Variant, "id" | "sku" | "colorName" | "colorHex" | "priceMillimes" | "compareAtMillimes"> {
   available: number;
+  /** Photo de la variante, ou à défaut du produit. */
+  image: string | null;
 }
 
 /** Données publiques nécessaires à la cabine pour un équipement. */
@@ -169,7 +171,7 @@ export interface TryOnItem {
   proceduralKey: string | null;
   placeholder: boolean;
   variants: TryOnVariant[];
-  thumbnail: string;
+  thumbnail: string | null;
 }
 
 export interface TryOnCatalog {

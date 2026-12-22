@@ -76,7 +76,7 @@ def create_glb_version(model_id, data: bytes, license_text, notes, user, request
 
 @transaction.atomic
 def create_procedural_version(model, procedural_key, settings_data, user=None, notes="", status=ModelVersion.STATUS_DRAFT,
-                              simulated=False, license_text="Placeholder procédural AQUA", stats=None):
+                              simulated=False, license_text="Modèle AQUA livré avec le site", stats=None):
     model = Model3D.objects.select_for_update().get(pk=model.pk)
     number = _next_version_number(model)
     version = ModelVersion.objects.create(

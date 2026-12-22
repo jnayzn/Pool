@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { AuthFrame } from "@/components/layout/AuthFrame";
 import { useAuth } from "@/store/auth";
 
 export default function RegisterPage() {
@@ -25,17 +26,17 @@ export default function RegisterPage() {
     <div><label className="label" htmlFor={k}>{label}</label><input id={k} type={type} autoComplete={ac} className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} required /></div>
   );
   return (
-    <div className="container-aqua max-w-md py-12">
-      <h1 className="text-3xl font-extrabold text-navy">Créer un compte</h1>
-      <form onSubmit={submit} className="card mt-6 space-y-4 p-6">
+    <AuthFrame>
+      <h1 className="title-1">Créer un compte</h1>
+      <form onSubmit={submit} className="mt-8 space-y-5">
         {input("fullName", "Nom complet", "text", "name")}
         {input("email", "E-mail", "email", "email")}
         {input("phone", "Téléphone", "tel", "tel")}
         {input("password", "Mot de passe (10 caractères minimum)", "password", "new-password")}
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <button className="btn-primary w-full" disabled={busy}>{busy ? "Création…" : "Créer mon compte"}</button>
-        <p className="text-center text-sm">Déjà inscrit ? <Link to="/connexion" className="font-semibold text-turquoise-600 hover:underline">Se connecter</Link></p>
+        {error && <p role="alert" className="text-[15px] text-[#a32222]">{error}</p>}
+        <button className="btn-primary min-h-[52px] w-full !text-base" disabled={busy}>{busy ? "Création…" : "Créer mon compte"}</button>
+        <p className="text-[15px]">Déjà inscrit ? <Link to="/connexion" className="link">Se connecter</Link></p>
       </form>
-    </div>
+    </AuthFrame>
   );
 }
