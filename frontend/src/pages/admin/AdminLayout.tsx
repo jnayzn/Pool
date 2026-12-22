@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Logo } from "@/components/layout/Logo";
 import { Icon } from "@/components/ui/Icon";
 import { Toaster } from "@/components/ui/Toast";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { useAuth } from "@/store/auth";
 import { Skeleton } from "@/components/admin/ui";
 
@@ -35,9 +36,7 @@ export default function AdminLayout() {
     setNavOpen(false);
   }, [location.pathname]);
 
-  useEffect(() => {
-    document.title = "Administration — AQUA";
-  }, []);
+  usePageTitle("Administration");
 
   if (!checked) {
     return (

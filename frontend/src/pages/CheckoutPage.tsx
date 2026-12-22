@@ -10,6 +10,7 @@ import type { Address } from "@/lib/types";
 import { hasTryOnSession } from "@/lib/session";
 import { useAuth } from "@/store/auth";
 import { useCart } from "@/store/cart";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 interface Form {
   fullName: string;
@@ -36,6 +37,7 @@ function validate(f: Form): Partial<Record<keyof Form, string>> {
 }
 
 export default function CheckoutPage() {
+  usePageTitle("Commande");
   const { lines, clear, syncPrices } = useCart();
   const me = useAuth((s) => s.me);
   const navigate = useNavigate();

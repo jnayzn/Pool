@@ -178,7 +178,7 @@ export function Layout() {
             <div className="col-span-2 max-w-sm lg:col-span-1">
               <Logo light className="h-11" />
               <p className="mt-5 text-[15px] leading-relaxed">
-                Équipement de natation livré dans les 24 gouvernorats de Tunisie. Vous réglez à la réception du colis.
+                Équipement de natation livré à domicile en Tunisie. Vous réglez à la réception du colis.
               </p>
             </div>
             <FooterList title="Boutique" links={CATEGORIES.slice(0, 5).map(([slug, label]) => [`/boutique/${slug}`, label])} />

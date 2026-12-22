@@ -7,7 +7,7 @@ import { useApi } from "@/hooks/useApi";
 import { api, ApiError } from "@/lib/api";
 import type { AnchorName, FittingSettings, MaterialSetting, TryOnCatalog, Vec3 } from "@/lib/types";
 import type { EquipSpec } from "@/three/runtime/Equipment";
-import { builtinUrl } from "@/three/runtime/gltfCache";
+import { builtinUrl } from "@/three/builtin";
 import { StudioGizmo, StudioProbe, type GizmoMode, type StudioProbeApi } from "@/three/runtime/StudioHelpers";
 import { ANCHORS } from "@/three/anchors";
 import type { PenetrationReport } from "@/three/clearance";

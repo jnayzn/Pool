@@ -1,9 +1,10 @@
 import { useParams } from "react-router";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import NotFoundPage from "./NotFoundPage";
 
 /** Pages d'information. Textes PROVISOIRES : à faire valider (conditions, retours, confidentialité) avant lancement. */
 const PAGES: Record<string, { title: string; body: string[]; credits?: boolean }> = {
-  livraison: { title: "Livraison et paiement", body: ["Livraison dans les 24 gouvernorats. Les frais dépendent du gouvernorat et sont affichés avant la confirmation.", "Paiement à la livraison, en espèces. Le paiement en ligne sera proposé ultérieurement.", "Si aucun tarif n'est configuré pour votre gouvernorat, la commande ne peut pas être validée : contactez-nous."] },
+  livraison: { title: "Livraison et paiement", body: ["Livraison à domicile en Tunisie. Les frais dépendent du gouvernorat et sont affichés avant la confirmation. Un gouvernorat non desservi est signalé au moment de la commande.", "Paiement à la livraison, en espèces. Le paiement en ligne sera proposé ultérieurement.", "Si aucun tarif n'est configuré pour votre gouvernorat, la commande ne peut pas être validée : contactez-nous."] },
   retours: { title: "Retours", body: ["Texte provisoire, à valider par le responsable de la boutique.", "Un article retourné est contrôlé avant remise en stock ; pour des raisons d'hygiène, les bonnets et lunettes doivent être non utilisés et dans leur emballage."] },
   conditions: { title: "Conditions de vente", body: ["Texte provisoire, à valider juridiquement avant toute mise en vente.", "Les prix sont indiqués en dinars tunisiens (DT), TVA incluse. Les prix de démonstration sont fictifs."] },
   confidentialite: { title: "Confidentialité", body: ["Texte provisoire, à valider avant ouverture.", "Les données de commande (nom, téléphone, adresse) servent uniquement à la livraison. Le suivi invité est protégé par un jeton imprévisible.", "La cabine 3D mesure anonymement les essayages (identifiant de session aléatoire, sans donnée personnelle)."] },
@@ -13,6 +14,7 @@ const PAGES: Record<string, { title: string; body: string[]; credits?: boolean }
 export default function InfoPage() {
   const { slug } = useParams();
   const p = slug ? PAGES[slug] : undefined;
+  usePageTitle(p?.title);
   if (!p) return <NotFoundPage />;
   return (
     <div className="container-aqua pt-10 lg:pt-16">

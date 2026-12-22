@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { AuthFrame } from "@/components/layout/AuthFrame";
 import { useAuth } from "@/store/auth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 export default function RegisterPage() {
+  usePageTitle("Créer un compte");
   const register = useAuth((s) => s.register);
   const navigate = useNavigate();
   const [f, setF] = useState({ fullName: "", email: "", phone: "", password: "" });

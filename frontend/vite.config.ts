@@ -21,14 +21,7 @@ export default defineConfig({
   preview: { port: 4173, proxy: { "/api": backend, "/media": backend } },
   build: {
     chunkSizeWarningLimit: 1500,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes("node_modules/three/")) return "three";
-          if (id.includes("@react-three") || id.includes("three-stdlib") || id.includes("camera-controls")) return "r3f";
-          return undefined;
-        },
-      },
-    },
+    // Pas de découpage manuel : la cabine et l'administration sont chargées à la demande (React.lazy),
+    // et regrouper three.js à la main faisait télécharger le moteur 3D par toutes les pages.
   },
 });

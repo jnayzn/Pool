@@ -2,8 +2,10 @@ import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { OrderView } from "@/components/OrderView";
 import { useApi } from "@/hooks/useApi";
 import type { OrderPublic } from "@/lib/apiTypes";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 export default function OrderConfirmationPage() {
+  usePageTitle("Commande reçue");
   const { number } = useParams();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";

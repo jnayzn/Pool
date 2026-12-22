@@ -3,14 +3,13 @@
 Légende : [x] fait et vérifié · [~] fait, vérification sur appareil réel à faire · [ ] à faire
 
 ## Lot 1 — Prototype 3D
-- [x] Nageur de référence : buste masculin adulte, peau mouillée, gouttelettes. **Modèle temporaire** généré en GLB.
-- [x] Lunettes (Aero Pro, Vision Classic, Racer Miroir) et bonnets (Hydro, Dôme Pro, Confort Lycra) : objets indépendants posés sur des ancres.
-- [x] Sangle calculée pour chaque bonnet (4 variantes par paire de lunettes), sans pénétration (12/12 cas contrôlés).
+- [x] Nageur de référence : homme adulte réaliste, issu d'un scan 3D réel (Lee Perry-Smith, **CC BY 3.0**, crédit obligatoire), peau mouillée. Il remplace le premier mannequin, archivé dans `assets3d/archive-prototype/`.
+- [x] Lunettes (Aero Pro, Vision Classic, Racer Miroir) et bonnets (Hydro, Dôme Pro, Confort Lycra) : modelés sous Blender (`assets3d/`), objets indépendants posés sur des ancres.
+- [x] Sangle calculée pour chaque bonnet (4 variantes par paire de lunettes), sans pénétration (12/12 cas contrôlés sur les vrais fichiers GLB).
 - [x] Rotation 360° réelle (aucune image plate), zoom molette/pincement/boutons, vues face/profil/dos/plongée, réinitialisation, plein écran (repli CSS sur iPhone).
 - [x] Chargement « la dernière demande gagne », conservation de la sélection valide en cas d'erreur.
 - [x] Repli sans WebGL : galerie, prix et achat conservés.
-- [~] Fluidité ≥ 30 i/s sur mobile et poids ≤ 8 Mo / 6 s en 4G : poids mesuré (environ 5,2 Mo non compressés), fluidité non mesurable sans appareil réel.
-- [ ] Remplacer le buste temporaire par un buste photoréaliste sous licence.
+- [~] Fluidité ≥ 30 i/s sur mobile et poids ≤ 8 Mo / 6 s en 4G : poids des sept modèles : 2,2 Mo ; équipements simplifiés à 25 000–47 000 triangles. Fluidité non mesurable sans appareil réel.
 
 ## Lot 2 — Cabine
 - [x] 3 lunettes × 3 bonnets, couleurs, retrait, total dynamique, ajout groupé au panier.
@@ -19,6 +18,8 @@ Légende : [x] fait et vérifié · [~] fait, vérification sur appareil réel �
 - [x] 9 combinaisons testées automatiquement (R02).
 
 ## Lot 3 — Boutique
+- [x] Charte graphique refaite d'après la maquette : accueil, boutique, fiche, cabine, panier, commande, compte, administration.
+- [x] Photos produits et photos portées : images de synthèse calculées sous Blender à partir des mêmes modèles que la cabine.
 - [x] Accueil, catalogue avec filtres dans l'URL, recherche, fiches produits.
 - [x] Panier avec devis serveur et acceptation des changements de prix.
 - [x] Commande invitée, paiement à la livraison, frais de port par gouvernorat, gouvernorat non desservi bloqué.
@@ -29,7 +30,7 @@ Légende : [x] fait et vérifié · [~] fait, vérification sur appareil réel �
 - [x] Administration sécurisée par rôle, contrôle côté serveur (R07) et journal d'audit.
 - [x] Produits, variantes, stock motivé, images, catégories, marques, promotions, commandes, clients (lecture seule), livraison, IA (simulation).
 - [x] Studio :
-  - [x] import GLB contrôlé ;
+  - [x] import GLB contrôlé (compression meshopt acceptée, Draco et KTX2 refusés avec explication) ;
   - [x] gizmo ;
   - [x] ancre, position, rotation, échelle ;
   - [x] matériaux par slot ;
@@ -48,7 +49,7 @@ Légende : [x] fait et vérifié · [~] fait, vérification sur appareil réel �
 - [x] README, guides (remplacement des modèles, ajout de produit, déploiement), inventaire des licences.
 
 ## Lot 6 — Vérification
-- [x] Backend : 91 tests. Frontend : typage, 12 tests unitaires, build, tests de bout en bout (voir docs/RESULTATS_TESTS.md).
+- [x] Backend, typage, tests de géométrie, build et tests de bout en bout : voir docs/RESULTATS_TESTS.md.
 - [ ] Recette sur appareils réels : iPhone Safari, Android Chrome milieu de gamme, tablette.
 
 ## Lot 7 — Extensions (préparées, non activées)
@@ -57,10 +58,9 @@ Légende : [x] fait et vérifié · [~] fait, vérification sur appareil réel �
 - [ ] Arabe/anglais, nageuse : voir docs/EXTENSIONS.md.
 
 ## Contenus à fournir
-- Buste réaliste.
-- Modèles 3D produits.
-- Photos.
+- Modèles 3D et photos des produits réellement vendus (les articles actuels sont fictifs).
 - Logo final.
 - Tarifs transporteur.
 - Textes légaux.
 - Coordonnées de la société.
+- Décision sur le nageur : garder le scan CC BY 3.0 avec son crédit, ou acheter un modèle avec autorisation d'image écrite avant une exploitation commerciale.

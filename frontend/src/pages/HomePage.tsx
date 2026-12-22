@@ -8,6 +8,7 @@ import { useApi } from "@/hooks/useApi";
 import type { ProductList } from "@/lib/apiTypes";
 import { formatTnd } from "@/lib/money";
 import type { TryOnCatalog } from "@/lib/types";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 const ESSENTIALS = [
   { slug: "lunettes", label: "Lunettes", img: "/images/produits/aq-gog-aero-tur.webp" },
@@ -24,7 +25,7 @@ const DUOS = [
 ];
 
 const SERVICES = [
-  { icon: "truck", title: "Livraison dans les 24 gouvernorats", text: "Les frais s'affichent avant de confirmer la commande." },
+  { icon: "truck", title: "Livraison à domicile en Tunisie", text: "Les frais de votre gouvernorat s'affichent avant de confirmer." },
   { icon: "cash", title: "Paiement à la livraison", text: "Vous réglez en espèces quand le colis arrive." },
   { icon: "rotate", title: "Essayage à 360°", text: "Lunettes et bonnet se voient ensemble, sous tous les angles." },
 ];
@@ -41,6 +42,7 @@ function useWaterMotion() {
 }
 
 export default function HomePage() {
+  usePageTitle("");
   const { data } = useApi<ProductList>("/api/products");
   const motion = useWaterMotion();
 
@@ -52,8 +54,8 @@ export default function HomePage() {
           <img src="/images/accueil/accueil-mobile.webp" alt="Lunettes AQUA turquoise flottant à la surface d'une piscine" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-[50%_60%]" />
         </picture>
         {motion && window.innerWidth >= 768 && <LivingWater src="/images/accueil/accueil.webp" focus={[0.5, 0.6]} still={[0.735, 0.62, 0.27, 0.27]} />}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#04566b]/60 via-transparent to-[#04566b]/35 md:bg-gradient-to-r md:from-[#04566b]/70 md:via-[#04566b]/20 md:to-transparent" aria-hidden />
-        <div className="container-aqua relative flex min-h-[620px] flex-col items-center justify-between py-10 text-center text-white md:min-h-[min(74vh,720px)] md:items-start md:justify-center md:gap-8 md:text-left">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#034a5f]/75 via-transparent to-[#034a5f]/35 md:bg-gradient-to-r md:from-[#034a5f]/75 md:from-10% md:via-[#034a5f]/50 md:via-45% md:to-transparent md:to-70%" aria-hidden />
+        <div className="container-aqua relative flex min-h-[690px] flex-col items-center justify-between py-10 text-center text-white md:min-h-[min(74vh,720px)] md:items-start md:justify-center md:gap-8 md:text-left">
           <div>
             <h1 className="text-[clamp(2.6rem,1.6rem+4.4vw,5.25rem)] font-extrabold leading-[0.98] tracking-[-0.035em]">
               Plongez dans
@@ -143,7 +145,7 @@ function Duos() {
 
   return (
     <section className="container-aqua pt-16 lg:pt-24" aria-labelledby="duos">
-      <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
         <div className="relative aspect-square overflow-hidden rounded-[18px] bg-photo">
           {duos.map((d) => (
             <img

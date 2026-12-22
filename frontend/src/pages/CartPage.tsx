@@ -3,8 +3,10 @@ import { Icon } from "@/components/ui/Icon";
 import { useQuote } from "@/hooks/useQuote";
 import { formatTnd } from "@/lib/money";
 import { MAX_QTY, useCart } from "@/store/cart";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 export default function CartPage() {
+  usePageTitle("Panier");
   const { lines, setQuantity, remove, syncPrices } = useCart();
   const { quote, error, loading } = useQuote(lines, null, null);
 

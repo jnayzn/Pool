@@ -157,25 +157,38 @@ def tuba(color="#16191d"):
 # ------------------------------------------------------------------ palmes
 def palme(color, side):
     rub = principled("gomme", color, 0.42, Subsurface_Weight=0.08); dk = principled("gomme2", "#071B41", 0.45)
-    # chausson : coque ouverte à l'avant et sur le dessus
-    n, K = 56, 46; a = np.arange(n) / n * 2 * np.pi; t = np.linspace(0, 1, K)
+    # chausson : talon arrondi, ouverture ovale découpée au plus juste puis bordée d'un bourrelet
+    n, K = 168, 150; a = np.arange(n) / n * 2 * np.pi; t = np.r_[0.0004, np.linspace(0.004, 1, K - 1) ** 1.25]
     from scipy.interpolate import CubicSpline as CS
     k = [0, .12, .3, .5, .7, .88, 1]
-    W, H, Yc = CS(k, [.030, .037, .038, .044, .052, .056, .060]), CS(k, [.026, .034, .036, .036, .031, .022, .012]), CS(k, [.034, .040, .041, .038, .031, .021, .012]); Z = -0.125 + 0.25 * t
-    G = np.stack([np.stack([W(u) * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .85, Yc(u) + H(u) * np.sin(a) * np.where(np.sin(a) < 0, .9, 1), np.full(n, z)], 1) for u, z in zip(t, Z)])
-    F = []
-    for i, f in enumerate(grid_faces(K, n, wrap_v=True)):
-        c = G.reshape(-1, 3)[list(f)].mean(0); u = (c[2] + 0.125) / 0.25
-        open_top = (c[1] > float(Yc(u)) + 0.35 * float(H(u))) and 0.10 < u < 0.50 and abs(c[0]) < 0.034 * np.sin(np.clip((u - .1) / .4, 0, 1) * np.pi) ** .5
-        if not open_top: F.append(f)
-    ch = own(mesh("chausson", G.reshape(-1, 3), F, rub)); s = ch.modifiers.new("e", "SOLIDIFY"); s.thickness = 0.0032; s.offset = 1; subsurf(ch, 1)
-    sm = ch.modifiers.new("l", "SMOOTH"); sm.iterations = 6; sm.factor = 0.5; ch.modifiers.move(2, 0)
+    W, H, Yc = CS(k, [.033, .037, .038, .044, .052, .056, .060]), CS(k, [.030, .034, .036, .036, .031, .022, .012]), CS(k, [.036, .040, .041, .038, .031, .021, .012]); Z = -0.125 + 0.25 * t
+    dome = lambda u: np.sqrt(1 - (1 - min(u / .16, 1)) ** 2.4)
+    G = np.stack([np.stack([dome(u) * W(u) * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .85, Yc(u) + dome(u) * H(u) * np.sin(a) * np.where(np.sin(a) < 0, .9, 1), np.full(n, z)], 1) for u, z in zip(t, Z)]).reshape(-1, 3)
+    c = np.where(np.tile(np.sin(a) > 0, K), 1 - (G[:, 0] / .0275) ** 2 - ((G[:, 2] + .048) / .049) ** 2, -1.)
+    P = [tuple(v) for v in G]; edge = {}; F = [tuple(range(n))[::-1]]; nxt = {}
+    def x(i, j):
+        q = (min(i, j), max(i, j))
+        if q not in edge: w = np.clip(c[i] / (c[i] - c[j]), .02, .98); edge[q] = len(P); P.append(tuple(G[i] + w * (G[j] - G[i])))
+        return edge[q]
+    for f in grid_faces(K, n, wrap_v=True):
+        if all(c[i] < 0 for i in f): F.append(f); continue
+        for tri in ((f[0], f[1], f[2]), (f[0], f[2], f[3])):
+            m = sum(c[i] < 0 for i in tri)
+            if m == 3: F.append(tri)
+            elif m == 1: e = next(q for q in range(3) if c[tri[q]] < 0); A, b, d = tri[e], tri[(e + 1) % 3], tri[(e + 2) % 3]; r, q = x(A, b), x(A, d); F.append((A, r, q)); nxt[r] = q
+            elif m == 2: e = next(q for q in range(3) if c[tri[q]] >= 0); A, b, d = tri[e], tri[(e + 1) % 3], tri[(e + 2) % 3]; r, q = x(A, b), x(A, d); F += [(b, d, q), (b, q, r)]; nxt[q] = r
+    P = np.array(P); used = np.unique(np.concatenate([np.array(f) for f in F])); re = -np.ones(len(P), int); re[used] = np.arange(len(used))
+    ch = own(mesh("chausson", P[used], [tuple(re[list(f)]) for f in F], rub)); s = ch.modifiers.new("e", "SOLIDIFY"); s.thickness = 0.0032; s.offset = -1
+    L = [next(iter(nxt))]
+    while nxt.get(L[-1]) not in (None, L[0]) and len(L) < 5000: L.append(nxt[L[-1]])
+    from scipy.ndimage import gaussian_filter1d
+    lip = tube("bourrelet", smooth_path(gaussian_filter1d(P[L], 3, axis=0, mode="wrap")[::4], 160, closed=True), .0026, rub, 14, closed=True)
     # voilure
     nx, nz = 60, 60; U, V = np.meshgrid(np.linspace(-1, 1, nx), np.linspace(0, 1, nz), indexing="ij")
     hw = 0.056 + 0.040 * V ** .8 + 0.006 * np.sin(V * np.pi); tip = 0.300 - 0.022 * (1 - np.abs(U) ** 2.2) * -1 - 0.030 * np.abs(U) ** 6 + side * 0.020 * U
     X, Zz = U * hw, 0.085 + V * (tip - 0.085); Yy = 0.014 - 0.030 * V ** 1.4 + 0.0022 * np.cos(U * np.pi * 3) * np.clip(V * 4, 0, 1)
     bl = own(mesh("voilure", np.stack([X, Yy, Zz], -1).reshape(-1, 3), grid_faces(nx, nz), rub)); s = bl.modifiers.new("e", "SOLIDIFY"); s.thickness = 0.0038; s.offset = 0; bevel(bl, 0.0014, 3)
-    o = [ch, bl]
+    o = [ch, lip, bl]
     for u0, r0 in ((-0.97, .0068), (-0.33, .0042), (0.33, .0042), (0.97, .0068)):
         i = int(round((u0 + 1) / 2 * (nx - 1))); q = np.stack([X[i], Yy[i] + 0.002, Zz[i]], 1)[(0 if abs(u0) > .5 else 6): (58 if abs(u0) > .5 else 46)]
         r = r0 * np.linspace(1, .35, len(q)); o.append(tube("nervure", q, r, dk if abs(u0) > .5 else rub, 14, flat=1.15))
@@ -280,7 +293,8 @@ def une_piece(color="#0099E6"):
         t = stack(P, ys, [.120, .168, .176, .150, .126, .128, .140, .150, .150, .120], [.070, .088, .090, .082, .076, .080, .086, .080, .062, .050], [.080, .118, .122, .098, .078, .080, .086, .084, .070, .052],
                   zc=[0, 0, 0, .002, .006, .006, .002, -.004, -.012, -.018], e=2.2)
         L = cone(P, (.088, -.06, -.004), (.098, -.30, .004), .090, .072); R = cone(P * [-1, 1, 1], (.088, -.06, -.004), (.098, -.30, .004), .090, .072)
-        d = smin(smin(L, R, .014), np.maximum(t, -y - .10), .030)
+        gousset = cone(P, (0, -.098, -.060), (0, -.098, .050), .036, .036)
+        d = smin(smin(smin(L, R, .014), gousset, .030), np.maximum(t, -y - .10), .030)
         for s in (-1, 1): d = smin(d, np.sqrt(((x - s * .066) / 1.05) ** 2 + ((y - .325) / 1.05) ** 2 + ((z - .052) / .92) ** 2) - .054, .045)
         d = -smin(-d, -(y - (.482 - .42 * np.clip(np.abs(x) - .045, 0, 1))) * .92, .030)                  # arrondi des épaules
         return d + .0006 * np.sin(70 * y + 20 * x) * np.exp(-((y - .16) / .08) ** 2)
@@ -291,11 +305,11 @@ def une_piece(color="#0099E6"):
         by, bo, bi = [.17, .205, .235, .275, .330, .385, .43, .60], [.30, .200, .108, .062, .050, .072, .100, .105], [-.1, -.1, -.1, -.1, -.1, .020, .060, .070]
         fi = np.interp(y, [.352, .356, .366, .385, .43], [-.02, .012, .036, .055, .070])
         c_neck = mix(fi, np.interp(y, by, bi)) - x; c_arm = x - mix(np.interp(y, fy, xo), np.interp(y, by, bo))
-        leg = mix(-.108 + 1.05 * np.clip(x - .022, 0, 1) ** .92, -.128 + .62 * np.clip(x - .030, 0, 1) ** .95)  # échancrure de jambe
+        leg = mix(-.141 + 1.36 * np.clip(x - .030, 0, 1) ** .93, -.141 + .84 * np.clip(x - .034, 0, 1) ** .95)  # échancrure de jambe
         return np.maximum.reduce([c_neck, c_arm, leg - y])
     obs = garment(body, cut, (-.24, -.24, -.17), (.24, .54, .17), .0050, fab, hm, hem=.0021)
     obs.append(decal(obs[0], (0.0, .215, .1), (0, 0, 1), .092, logo("#ffffff")))
-    return obs, ("Y", -26)
+    return obs, ("Y", -13)
 
 
 # ------------------------------------------------------------------ sac filet

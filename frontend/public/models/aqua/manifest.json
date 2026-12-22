@@ -7,9 +7,9 @@
   "files": [
     {
       "file": "cap-dome.glb",
-      "bytes": 511644,
-      "sha256": "8bff8fae912a899451bfe6b9ecd6fc8a805f1d7fc815c365e14f87cad6d49895",
-      "triangles": 83844,
+      "bytes": 246652,
+      "sha256": "362c05a20cc4a3ea220917e05629dca362e51602400f0bcc2807ecc1a0787aa8",
+      "triangles": 25152,
       "nodes": [
         "cap-dome"
       ],
@@ -20,9 +20,9 @@
     },
     {
       "file": "cap-hydro.glb",
-      "bytes": 519712,
-      "sha256": "86f28efd6a6be98711c54a2893a471ef9e54f4350dddaf6d1c2477e8dd9228a8",
-      "triangles": 83844,
+      "bytes": 253796,
+      "sha256": "08cca981b74eb72c01ac1b0dc81073d48390454e9cbbc29af79d998e0750a7e1",
+      "triangles": 25152,
       "nodes": [
         "cap-hydro"
       ],
@@ -33,9 +33,9 @@
     },
     {
       "file": "cap-lycra.glb",
-      "bytes": 487236,
-      "sha256": "d107cfbe55e3bd0fc273e8cd917eefc4c1e88b380f2001557b39e81360c3855a",
-      "triangles": 83844,
+      "bytes": 217712,
+      "sha256": "f837a99c9fd9fc0c9819355e37416868b5829cc6fc377841a748cc6484c890f7",
+      "triangles": 25152,
       "nodes": [
         "cap-lycra"
       ],
@@ -46,9 +46,9 @@
     },
     {
       "file": "goggles-aero.glb",
-      "bytes": 402608,
-      "sha256": "c14542ba97a15d74b09b07ba29c9d0efc97bff5d99f78934f4b874ef05225d7e",
-      "triangles": 100428,
+      "bytes": 207040,
+      "sha256": "cf794db7ef9d6c189420509a4655d1226dbd03bd54bdea045c7211e160b9af81",
+      "triangles": 38398,
       "nodes": [
         "goggles-aero",
         "strap__cap-dome",
@@ -68,9 +68,9 @@
     },
     {
       "file": "goggles-classic.glb",
-      "bytes": 350248,
-      "sha256": "5aee9d653926efc193475324d935280f112826f99782495fce83662808bf0bd5",
-      "triangles": 84492,
+      "bytes": 192200,
+      "sha256": "2af2a41356020c7dc8395bd096b4921283f2d0ed10ae4dcb633e553c0fa14c3f",
+      "triangles": 35074,
       "nodes": [
         "goggles-classic",
         "strap__cap-dome",
@@ -90,9 +90,9 @@
     },
     {
       "file": "goggles-racer.glb",
-      "bytes": 422404,
-      "sha256": "dc83d1f441020a7e280986957dbf3610af4c472326ef6cf32485035748854843",
-      "triangles": 113852,
+      "bytes": 219824,
+      "sha256": "729456ebd301b737168ffb425cafb922bcc8400c8773dc40607863f200896e5c",
+      "triangles": 47212,
       "nodes": [
         "goggles-racer",
         "strap__cap-dome",

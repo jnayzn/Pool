@@ -11,7 +11,8 @@ import { useApi } from "@/hooks/useApi";
 import { useCart } from "@/store/cart";
 import { useAuth } from "@/store/auth";
 import type { EquipSpec, LoadState } from "@/three/runtime/Equipment";
-import { builtinUrl } from "@/three/runtime/gltfCache";
+import { builtinUrl } from "@/three/builtin";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 export interface Pick {
   itemId: string; // productId
@@ -44,6 +45,7 @@ function trackEvent(variantId: string, kind: "view" | "select") {
 }
 
 export default function CabinPage() {
+  usePageTitle("Cabine d'essayage 3D");
   const { data: catalog, error, reload } = useApi<TryOnCatalog>("/api/tryon/catalog");
   const [params, setParams] = useSearchParams();
   const [selection, setSelection] = useState<Selection>({ goggles: null, cap: null });

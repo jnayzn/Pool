@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { AuthFrame } from "@/components/layout/AuthFrame";
 import { useAuth } from "@/store/auth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 /** N'accepte qu'un chemin interne comme destination après connexion (pas de redirection ouverte). */
 export function safeNext(v: string | null, fallback: string) {
@@ -9,6 +10,7 @@ export function safeNext(v: string | null, fallback: string) {
 }
 
 export default function LoginPage() {
+  usePageTitle("Connexion");
   const login = useAuth((s) => s.login);
   const [params] = useSearchParams();
   const navigate = useNavigate();

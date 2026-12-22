@@ -1,6 +1,6 @@
 /**
  * Optimise les GLB bruts produits par l'atelier Blender (assets3d/.cache/raw) pour le web :
- * soudure, compression meshopt, textures WebP. Écrit public/models/aqua/*.glb et manifest.json.
+ * soudure, simplification à moins de 0,1 mm (équipements), compression meshopt, textures WebP. Écrit public/models/aqua/*.glb et manifest.json.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -8,8 +8,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { dedup, meshopt, prune, textureCompress, weld } from "@gltf-transform/functions";
-import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+import { dedup, meshopt, prune, simplify, textureCompress, weld } from "@gltf-transform/functions";
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,6 +18,7 @@ const OUT = join(here, "../public/models/aqua");
 mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
+await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
 
 const files = [];
@@ -37,6 +38,8 @@ for (const file of readdirSync(RAW).filter((f) => f.endsWith(".glb")).sort()) {
     dedup(),
     weld(),
     prune({ keepAttributes: false }),
+    // Le nageur garde tous ses sommets (cible de déformation « sous-bonnet »)
+    ...(file === "swimmer.glb" ? [] : [simplify({ simplifier: MeshoptSimplifier, ratio: 0.3, error: 0.0003, lockBorder: true })]),
     textureCompress({ encoder: sharp, targetFormat: "webp", slots: /baseColor/, quality: 84 }),
     textureCompress({ encoder: sharp, targetFormat: "webp", slots: /normal/, quality: lycra ? 60 : 82, resize: lycra ? [1024, 1024] : undefined }),
     textureCompress({ encoder: sharp, targetFormat: "webp", slots: /metallic|occlusion/, quality: 78 }),

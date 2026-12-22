@@ -62,9 +62,5 @@ export async function releaseGltf(url: string) {
   }
 }
 
-/** Modèle livré avec le site (atelier assets3d) à partir de sa clé, par exemple `goggles:aero`. */
-export function builtinUrl(key: string): string {
-  return `/models/aqua/${key.replace(":", "-")}.glb`;
-}
 
 export const SWIMMER_URL = "/models/aqua/swimmer.glb";

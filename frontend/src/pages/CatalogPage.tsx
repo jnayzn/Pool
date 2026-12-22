@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { ProductCard } from "@/components/ProductCard";
 import { Icon } from "@/components/ui/Icon";
 import { useApi } from "@/hooks/useApi";
@@ -34,6 +35,7 @@ export default function CatalogPage() {
   const { data, loading, error } = useApi<ProductList>(`/api/products?${query}`);
   const { data: categories } = useApi<CategoryDto[]>("/api/categories");
   const current = categories?.find((c) => c.slug === category);
+  usePageTitle(category ? current?.name : "Boutique");
 
   const set = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
@@ -182,7 +184,7 @@ export default function CatalogPage() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[220px_1fr] lg:gap-12">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[220px_1fr] lg:gap-12">
         <aside className={`${filtersOpen ? "block" : "hidden"} lg:block`} aria-label="Filtres">{filters}</aside>
         <section aria-busy={loading} aria-label="Articles">
           {error && <p role="alert" className="rounded-[10px] bg-[#fdecec] p-4 text-[#8d1f1f]">{error.message}</p>}

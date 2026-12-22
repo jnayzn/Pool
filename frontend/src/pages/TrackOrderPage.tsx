@@ -3,8 +3,10 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { OrderView } from "@/components/OrderView";
 import { useApi } from "@/hooks/useApi";
 import type { OrderPublic } from "@/lib/apiTypes";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 export default function TrackOrderPage() {
+  usePageTitle("Suivre ma commande");
   const { number } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();

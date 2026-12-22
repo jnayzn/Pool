@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { TryOnViewer } from "@/components/tryon/TryOnViewer";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { ProductCard } from "@/components/ProductCard";
 import { Icon } from "@/components/ui/Icon";
 import { useToast } from "@/components/ui/Toast";
@@ -24,6 +25,7 @@ const TABS = [
 export default function ProductPage() {
   const { slug } = useParams();
   const { data: p, error } = useApi<ProductDetail>(`/api/products/${slug}`);
+  usePageTitle(p?.name);
   const { data: tryon } = useApi<TryOnCatalog>(p?.tryOnReady ? "/api/tryon/catalog" : null);
   const { data: related } = useApi<ProductList>(p ? (p.tryOnReady ? "/api/products?tryon=1" : "/api/products") : null);
   const [color, setColor] = useState<string | null>(null);
@@ -133,8 +135,8 @@ export default function ProductPage() {
         <Link to={`/boutique/${p.category.slug}`} className="hover:underline">{p.category.name}</Link>
       </nav>
 
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
-        <div className="lg:sticky lg:top-24 lg:self-start">
+      <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
+        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div className="relative aspect-square overflow-hidden rounded-[18px] bg-photo">
             {show3d && spec ? (
               <TryOnViewer
@@ -164,7 +166,7 @@ export default function ProductPage() {
           )}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <p className="font-bold text-muted">{p.brand.name}</p>
           <h1 className="title-1 mt-1">{p.name}</h1>
           <p className="mt-3 text-lg leading-relaxed text-muted">{p.shortDescription}</p>
@@ -225,7 +227,7 @@ export default function ProductPage() {
             </Link>
           )}
           <ul className="mt-6 space-y-2.5 border-t border-line pt-6 text-[15px]">
-            <li className="flex items-center gap-3"><Icon name="truck" className="h-5 w-5 text-turquoise-600" /> Livraison dans les 24 gouvernorats</li>
+            <li className="flex items-center gap-3"><Icon name="truck" className="h-5 w-5 text-turquoise-600" /> Livraison à domicile en Tunisie</li>
             <li className="flex items-center gap-3"><Icon name="cash" className="h-5 w-5 text-turquoise-600" /> Paiement à la livraison</li>
           </ul>
 

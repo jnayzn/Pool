@@ -9,6 +9,7 @@ import { ORDER_STATUS_LABELS, type GovernorateDto, type OrderPublic } from "@/li
 import { formatTnd } from "@/lib/money";
 import type { Address } from "@/lib/types";
 import { useAuth } from "@/store/auth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 interface Fav { productId: string; slug: string; name: string; available: boolean; priceFromMillimes: number; image: string | null }
 interface ConfigVariant { variantId: string; sku: string; productName: string; productSlug: string; colorName: string; colorHex: string; priceMillimes: number; available: number; active: boolean }
@@ -22,6 +23,7 @@ const TABS = [
 ] as const;
 
 export default function AccountPage() {
+  usePageTitle("Mon espace");
   const { me, checked, logout } = useAuth();
   const { tab = "commandes" } = useParams();
   const navigate = useNavigate();
