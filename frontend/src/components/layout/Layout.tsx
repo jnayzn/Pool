@@ -93,7 +93,8 @@ export function Layout() {
         Aller au contenu
       </a>
       <DemoBanner />
-      <header className="sticky top-0 z-40 border-b border-line bg-white">
+      {/* 99,5 % et non 100 % : sous un bandeau opaque, Chromium sans carte graphique coupe le bas des vues 3D */}
+      <header className="sticky top-0 z-40 border-b border-line bg-white/[.995]">
         <div className="container-aqua relative flex h-16 items-center gap-3 lg:h-[72px]">
           <button className="-ml-2 grid h-11 w-11 place-items-center rounded-[10px] text-navy lg:hidden" aria-label="Ouvrir le menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
             <Icon name={menu ? "close" : "menu"} />

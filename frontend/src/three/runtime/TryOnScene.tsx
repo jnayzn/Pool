@@ -1,6 +1,6 @@
 import { OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { Equipment, strapNodes, type EquipSpec, type LoadState } from "./Equipment";
 import { PoolBackdrop, SUN, Water } from "./Pool";
@@ -130,6 +130,14 @@ export interface TryOnSceneProps {
   onInteract?: () => void;
   onContextLost?: () => void;
   children?: ReactNode;
+}
+
+/** Changer la résolution vide le canevas : on redessine aussitôt, sinon le nageur disparaît le temps d'une image. */
+function RedrawOnResize() {
+  const { gl, scene, camera } = useThree();
+  const dpr = useThree((s) => s.viewport.dpr);
+  useLayoutEffect(() => gl.render(scene, camera), [dpr, gl, scene, camera]);
+  return null;
 }
 
 /** Télémétrie lisible par les tests de bout en bout (lecture seule). */
@@ -286,6 +294,7 @@ export const TryOnScene = forwardRef<CameraApi, TryOnSceneProps>(function TryOnS
       <Water animate={!props.reducedMotion} />
       {props.children}
       <CameraRig ref={apiRef} autoRotate={props.autoRotate} reducedMotion={props.reducedMotion} onInteract={() => props.onInteract?.()} />
+      <RedrawOnResize />
       <Telemetry api={apiRef} />
     </Canvas>
   );

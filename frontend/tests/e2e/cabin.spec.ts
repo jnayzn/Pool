@@ -124,3 +124,25 @@ test.describe("Cabine 3D", () => {
     await expect.poll(async () => (await telemetry(page)).camera!.distance).toBeLessThan(d0 - 0.05);
   });
 });
+
+test("La vue 3D reste entière quand le bandeau du site la recouvre en partie", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 810 });
+  await page.goto("/produit/lunettes-aero-pro");
+  await page.getByTestId("show-3d").click();
+  await expect.poll(async () => (await telemetry(page)).equipment?.goggles ?? null).not.toBeNull();
+  await page.evaluate(() => window.scrollTo(0, 225));
+  await page.waitForTimeout(800);
+  const box = (await page.getByTestId("tryon-viewer").boundingBox())!;
+  expect(box.y).toBeLessThan(73);
+  // Colonne de pixels au bas de la vue : de l'eau animée, pas le fond uni du cadre
+  // (capture de l'écran entier : une capture partielle ferait redessiner la vue et masquerait le défaut)
+  const png = await page.screenshot();
+  const colors = await page.evaluate(async ([b64, x, y]) => {
+    const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(im.width, im.height).getContext("2d")!;
+    c.drawImage(im, 0, 0);
+    const d = c.getImageData(x, y, 1, 40).data;
+    return new Set(Array.from({ length: 40 }, (_, i) => d.slice(i * 4, i * 4 + 3).join())).size;
+  }, [png.toString("base64"), Math.round(box.x + box.width * 0.85), Math.round(box.y + box.height - 45)] as const);
+  expect(colors).toBeGreaterThan(5);
+});

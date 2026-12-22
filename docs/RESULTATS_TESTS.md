@@ -11,7 +11,7 @@ Les durées et images/s mesurées ici **ne représentent pas** un téléphone ou
 | Typage TypeScript | `npm run typecheck` (`tsc -b`) | **0 erreur** |
 | Géométrie, sur les vrais fichiers GLB | `npm test` | **18/18** : 12 combinaisons sangle × bonnet sans pénétration (marge minimale 0,33 à 0,47 mm sur la surface touchée), bonnets enfoncés de 0,65 mm au plus dans la peau, lunettes sans contact anormal |
 | Build de production | `npm run build` | réussi |
-| Bout en bout, pile Docker (`localhost:8080`) | `npx playwright test` | **12/12** (11 ordinateur 1440×900 + 1 mobile Pixel 7) |
+| Bout en bout, piles Docker de démonstration | `npx playwright test` | **13/13** (12 ordinateur 1440×900 + 1 mobile Pixel 7) |
 | Débordement horizontal | 10 pages × 5 largeurs (320 à 1440 px) | **aucun** |
 | Pile Docker | `docker compose up` | db et backend « healthy », `/api/health` OK |
 
@@ -55,6 +55,8 @@ Les durées et images/s mesurées ici **ne représentent pas** un téléphone ou
 - Sur téléphone, un nom long chevauchait le prix. Un article sans photo affichait un rectangle vide.
 - Derrière un proxy HTTPS, le site de production se serait redirigé sans fin, le conteneur aurait été déclaré en panne, et tous les clients auraient partagé la même adresse IP pour la limite de connexion.
 - L'alerte « modèle non chargé » disparaissait aussitôt, quand la dernière sélection valide se rechargeait.
+- Sur un ordinateur sans accélération graphique, le bas de l'eau (accueil) et des vues 3D disparaissait dès que le bandeau du site les recouvrait en partie. Un test vérifie maintenant la vue 3D dans ce cas.
+- Le nageur disparaissait le temps d'une image quand la cabine baissait sa qualité pour rester fluide.
 
 ## 2. Tests restant à faire sur appareils réels
 
